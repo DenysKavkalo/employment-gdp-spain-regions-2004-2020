@@ -1,0 +1,186 @@
+/* ===== Minimalist dashboard theme ===== */
+
+
+
+
+/* Aplicación */
+html, body{ font-family:"Quicksand","Segoe UI",Roboto,Helvetica,Arial,sans-serif; font-weight:400; }
+.navbar .navbar-brand, .navbar .navbar-brand .navbar-title{ font-family:"Quicksand",sans-serif; font-weight:700 !important; }
+.section.level1 > h1, h1.section{ font-family:"Quicksand",sans-serif; font-weight:600 !important; }
+
+/* Base */
+:root{
+  --bg:#ffffff;
+  --fg:#0f172a;
+  --muted:#6b7280;
+  --line:#e5e7eb;
+  --line-strong:#d1d5db;
+  --accent:#2563eb;
+  --radius:10px;
+}
+
+
+
+/* Navbar */
+.navbar.navbar-default{
+  background:var(--bg);
+  border:0;
+  border-bottom:1px solid var(--line);
+  box-shadow:none;
+}
+.navbar-default .navbar-brand,
+.navbar-default .navbar-nav>li>a{
+  color:var(--fg) !important;
+  font-weight:600;
+  font-family:"Quicksand",sans-serif;
+}
+
+/* Sidebar */
+.sidebar,.section.sidebar{
+  background:#fafafa;
+  border-right:1px solid var(--line);
+  padding:18px 18px;
+}
+.sidebar .shiny-input-container{ margin-bottom:16px; }
+.sidebar .control-label{
+  font-weight:600;
+  color:var(--fg);
+  padding:4px 0 6px;
+  font-family:"Quicksand",sans-serif;
+}
+
+/* Inputs */
+.form-control,.selectize-input{
+  border:1px solid var(--line-strong) !important;
+  border-radius:var(--radius) !important;
+  box-shadow:none !important;
+  padding:8px 12px;
+  background:#fff;
+  font-family:"Quicksand",sans-serif;
+  font-weight:400;
+}
+.form-control:focus,.selectize-input.focus{
+  border-color:var(--accent) !important;
+  box-shadow:0 0 0 2px rgba(37,99,235,.15) !important;
+}
+
+/* Cards / panels */
+.chart-stage,.well,.panel,.box,.nav-tabs-custom,.value-box,.table{
+  background:#fff;
+  border:1px solid var(--line);
+  border-radius:var(--radius);
+  box-shadow:none;
+}
+
+/* Tabs */
+.nav-tabs{ border-bottom:1px solid var(--line); }
+.nav-tabs>li>a{
+  border:1px solid var(--line);
+  border-bottom-color:transparent;
+  margin-right:6px;
+  border-radius:var(--radius) var(--radius) 0 0;
+  background:#f9fafb;
+  color:#334155;
+  font-weight:600;
+  font-family:"Quicksand",sans-serif;
+}
+.nav-tabs>li.active>a,.nav-tabs>li.active>a:focus,.nav-tabs>li.active>a:hover{
+  background:#fff;
+  color:var(--fg);
+  border-color:var(--line);
+  border-bottom-color:#fff;
+}
+
+/* Buttons */
+.btn{
+  border-radius:var(--radius);
+  border:1px solid var(--line-strong);
+  background:#f9fafb;
+  color:var(--fg);
+  box-shadow:none;
+  font-family:"Quicksand",sans-serif;
+  font-weight:600;
+}
+.btn:hover{ background:#f3f4f6; }
+.btn-primary{
+  border-color:var(--accent);
+  background:var(--accent);
+  color:#fff;
+}
+.btn-primary:hover{ filter:brightness(0.95); }
+
+/* Tables */
+.table>thead>tr>th{
+  background:#f8fafc;
+  border-bottom:1px solid var(--line);
+  font-weight:700;
+  font-family:"Quicksand",sans-serif;
+}
+.table>tbody>tr>td{
+  border-top:1px solid #f3f4f6;
+  font-family:"Quicksand",sans-serif;
+  font-weight:400;
+}
+
+/* Maps */
+.leaflet-container{
+  border:1px solid var(--line);
+  border-radius:var(--radius);
+}
+
+/* Charts: spacing to avoid clipped x-axis titles */
+.chart-stage{
+  padding:12px 14px 40px 14px !important;
+  overflow:visible;
+}
+.js-plotly-plot,.highcharts-container,.highcharts-root{
+  overflow:visible !important;
+}
+
+/* Typography helpers */
+h1,h2,h3{ color:var(--fg); font-family:"Quicksand",sans-serif; }
+h1{ font-weight:800; }
+h2{ font-weight:700; }
+.caption,.help-block,.highcharts-credits{ color:var(--muted) !important; font-weight:300 !important; }
+
+/* Reduce visual noise */
+hr{ border-top:1px solid var(--line); }
+.box-shadow,.shadow{ box-shadow:none !important; }
+
+/* ===== Fix: remove inner rounded borders inside charts ===== */
+.chart-stage{ border-radius:var(--radius); overflow:visible; }
+.chart-stage .html-widget,
+.chart-stage .plotly,
+.chart-stage .js-plotly-plot,
+.chart-stage .highcharts-container,
+.chart-stage svg,
+.chart-stage .leaflet-container{
+  border-radius:0 !important;
+  border:none !important;
+  background:transparent !important;
+  box-shadow:none !important;
+}
+.leaflet-container{ border:1px solid var(--line); border-radius:var(--radius); }
+
+/* ===== Final fix: corner policy ===== */
+.chart-stage,.chart-stage *,.plotly,.js-plotly-plot,.highcharts-container,.highcharts-root,.html-widget,.leaflet-container{
+  border-radius:0 !important;
+}
+.section.level1,.section.level2,.box,.panel,.well,.value-box,.chart-stage{
+  border-radius:var(--radius);
+  overflow:visible;
+  background-clip:border-box;
+}
+.chart-stage{ background:#fff !important; border:1px solid var(--line); }
+
+.leaflet-interactive{
+  stroke:#cbd5e1 !important;
+  stroke-opacity:1 !important;
+  stroke-width:1 !important;
+}
+
+/* Navbar title weight */
+.navbar .navbar-brand,
+.navbar .navbar-brand .navbar-title{ font-weight:700 !important; font-family:"Quicksand",sans-serif; }
+
+

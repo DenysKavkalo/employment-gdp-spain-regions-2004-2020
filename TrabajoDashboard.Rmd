@@ -1,0 +1,1057 @@
+---
+title: "Análisis de empleo y PIB por CCAA en España 2004-2020"
+output: flexdashboard::flex_dashboard
+runtime: shiny
+self_contained: false
+css: styles-minimal.css
+
+---
+```{r font_embed, results='asis', echo=FALSE}
+if (!requireNamespace("base64enc", quietly = TRUE)) install.packages("base64enc")
+uri <- base64enc::dataURI(file = "Quicksand-VariableFont_wght.ttf", mime = "font/ttf")
+cat('
+<style>
+@font-face{
+  font-family:"Quicksand";
+  src:url("', uri, '") format("truetype");
+  font-weight:300 800;
+  font-style:normal;
+  font-display:swap;
+}
+</style>
+', sep = "")
+```
+
+
+```{r visual_setup, include=FALSE}
+knitr::opts_chunk$set(fig.retina = 2, dpi = 120, fig.align = "center", echo = FALSE)
+suppressWarnings({
+  if (requireNamespace("ggplot2", quietly = TRUE)) {
+    ggplot2::theme_set(
+      ggplot2::theme_minimal(base_size = 12, base_family = "Inter, Segoe UI, Roboto, Helvetica, Arial, sans-serif") +
+        ggplot2::theme(
+          plot.title = ggplot2::element_text(face = "bold"),
+          plot.subtitle = ggplot2::element_text(margin = ggplot2::margin(b = 6)),
+          plot.caption = ggplot2::element_text(size = 9, color = "#666666"),
+          axis.title = ggplot2::element_text(),
+          panel.grid.minor = ggplot2::element_blank()
+        )
+    )
+  }
+  if (requireNamespace("highcharter", quietly = TRUE)) {
+    options(highcharter.theme = highcharter::hc_theme_flat())
+  }
+})
+htmltools::tags$style(htmltools::HTML("
+.navbar .navbar-brand,
+.navbar .navbar-brand .navbar-title { font-weight:700 !important; }
+"))
+```
+
+
+
+```{r global, include=FALSE}
+library(shiny); library(flexdashboard); library(DT); library(readr); library(readxl)
+library(dplyr); library(tidyr); library(ggplot2); library(stringr)
+library(leaflet); library(plotly); library(geojsonio); library(highcharter)
+library(RColorBrewer); library(MASS); library(tsibble); library(forcats)
+
+pdf(file = NULL)
+
+select <- dplyr::select; mutate <- dplyr::mutate; filter <- dplyr::filter
+group_by <- dplyr::group_by; summarise <- dplyr::summarise
+selectInput <- shiny::selectInput; geojson_read <- geojsonio::geojson_read
+
+need_files <- c(
+  "es.json","provincias.json","ocupados_sector_ccaa.csv","ocupados_sector_provincias.csv",
+  "PIB por habitante.xlsx","pib.csv","tasas_provincias.csv","CCAA_PROVINCIA.xlsx"
+)
+missing <- need_files[!file.exists(need_files)]
+if(length(missing)>0) stop("Faltan archivos: ", paste(missing, collapse=", "))
+```
+
+```{r}
+# ===== Funciones auxiliares =====
+norm_txt <- function(x){
+  x <- as.character(x); x[is.na(x)] <- ""
+  x <- iconv(x, to = "ASCII//TRANSLIT")
+  x <- tolower(x)
+  x <- gsub("[^a-z0-9]+", " ", x)
+  x <- stringr::str_squish(x)
+  x
+}
+years_for_safe <- function(df, by_cols = c("variable")){
+  tmp <- df %>% mutate(periodo_int = suppressWarnings(as.integer(periodo))) %>% filter(!is.na(periodo_int))
+  if(nrow(tmp)==0) return(tibble(!!by_cols[1] := character(), min_year=integer(), max_year=integer()))
+  tmp %>% group_by(across(all_of(by_cols))) %>% summarise(min_year=min(periodo_int), max_year=max(periodo_int), .groups="drop")
+}
+seq_years <- function(min_year, max_year){
+  if(length(min_year)!=1 || length(max_year)!=1 || is.na(min_year) || is.na(max_year)) return(integer())
+  if(max_year < min_year) return(integer())
+  seq.int(min_year, max_year)
+}
+```
+
+```{r}
+# Datos base y preparación de años
+ccaa_provincia <- read_excel("CCAA_PROVINCIA.xlsx") %>% tidyr::drop_na()
+ocupados_data  <- read.csv("ocupados_sector_ccaa.csv", sep = ";", fileEncoding = "ISO-8859-1")
+
+ccaa_provincia <- ccaa_provincia %>%
+  mutate(
+    CODAUTO = sprintf("%02d", as.numeric(CODAUTO)),
+    CPRO = sprintf("%02d", as.numeric(CPRO)),
+    CODAUTO_Comunidad = paste(CODAUTO, `Comunidad Autónoma`, sep = " "),
+    CPRO_Provincia = paste(CPRO, Provincia, sep = " ")
+  ) %>%
+  dplyr::select(-CODAUTO, -`Comunidad Autónoma`, -CPRO, -Provincia)
+
+ocupados_por_sexo <- function(data, sexo){ data %>% filter(Sexo == sexo) %>% select(-Sexo) }
+ocupados_ambos_sexos <- ocupados_por_sexo(ocupados_data, "Ambos sexos")
+
+convertir_a_numerico <- function(valor){
+  valor <- gsub("\\.", "", valor); valor <- gsub(",", ".", valor); as.numeric(valor)
+}
+ocupados_ambos_sexos <- ocupados_ambos_sexos %>% mutate(Total = sapply(Total, convertir_a_numerico))
+
+ccaa_provincia <- ccaa_provincia %>%
+  mutate(
+    cod_ccaa = substr(CODAUTO_Comunidad, 1, 2),
+    ccaa     = substr(CODAUTO_Comunidad, 4, nchar(CODAUTO_Comunidad)),
+    cod_prov = substr(CPRO_Provincia, 1, 2),
+    prov     = substr(CPRO_Provincia, 4, nchar(CPRO_Provincia))
+  ) %>%
+  select(-CODAUTO_Comunidad, -CPRO_Provincia) %>%
+  mutate(ccaa = ifelse(ccaa == "Castilla-La Mancha", "Castilla - La Mancha", ccaa))
+
+ocupados_ambos_sexos <- ocupados_ambos_sexos %>%
+  mutate(
+    cod_ccaa = substr(Comunidades.y.Ciudades.Autónomas, 1, 2),
+    ccaa     = substr(Comunidades.y.Ciudades.Autónomas, 4, nchar(Comunidades.y.Ciudades.Autónomas))
+  ) %>%
+  select(-Comunidades.y.Ciudades.Autónomas)
+
+# Años para selectores dependientes
+ocupados_ambos_sexos <- ocupados_ambos_sexos %>% mutate(Anio = as.integer(substr(Periodo, 1, 4)))
+years_occ  <- sort(unique(ocupados_ambos_sexos$Anio))
+
+# ===== GeoJSON CCAA y PROVINCIAS =====
+geoj    <- geojson_read("es.json", what = "sp")
+geoj_ti <- as_tibble(geoj)
+if(!"id" %in% names(geoj_ti)){
+  geoj_ti$id <- rownames(geoj@data)
+}
+
+geoj_prov <- geojson_read("provincias.json", what = "sp")
+geoj_prov_ti <- as_tibble(geoj_prov)
+if(!"id" %in% names(geoj_prov_ti)){
+  geoj_prov_ti$id <- rownames(geoj_prov@data)
+}
+# detectar columna nombre
+prov_name_col <- intersect(c("name","NAME","provincia","Provincia","prov_name"), names(geoj_prov_ti))[1]
+if(is.na(prov_name_col) || length(prov_name_col)==0) {
+  prov_name_col <- setdiff(names(geoj_prov_ti), "id")[1]
+}
+geoj_prov_ti <- geoj_prov_ti %>%
+  transmute(id = id,
+            prov_label = as.character(.data[[prov_name_col]]),
+            prov_norm = norm_txt(prov_label))
+
+df_pib <- read.csv("pib.csv", sep=";", dec=",", fileEncoding="ISO-8859-1", stringsAsFactors=FALSE)
+df_pib$Total <- as.numeric(gsub("\\.", "", df_pib$Total))
+
+pib_por_habitante <- read.csv("pib.csv", sep=";", dec=",", fileEncoding="ISO-8859-1", stringsAsFactors=FALSE) %>%
+  select(-Total.Nacional, -Indicador..últimos.datos.) %>%
+  mutate(
+    Comunidades.y.Ciudades.Autónomas = str_trim(substr(Comunidades.y.Ciudades.Autónomas, 4, nchar(Comunidades.y.Ciudades.Autónomas))),
+    Provincias = str_trim(substr(Provincias, 4, nchar(Provincias)))
+  )
+pib_por_habitante$Total <- as.numeric(gsub("\\.", "", df_pib$Total))
+
+pib_ccaa <- pib_por_habitante %>%
+  filter(Comunidades.y.Ciudades.Autónomas != "" & Provincias == "") %>%
+  mutate(ccaa = str_trim(tolower(iconv(Comunidades.y.Ciudades.Autónomas, to = "ASCII//TRANSLIT")))) %>%
+  select(ccaa, periodo = Periodo, total = Total)
+
+codigos_geo <- c(
+  "Andalucía"="ESAN","Aragón"="ESAR","Asturias, Principado de"="ESAS","Balears, Illes"="ESIB",
+  "Canarias"="ESCN","Cantabria"="ESCB","Castilla y León"="ESCL","Castilla-La Mancha"="ESCM",
+  "Cataluña"="ESCT","Comunitat Valenciana"="ESVC","Extremadura"="ESEX","Galicia"="ESGA",
+  "Madrid, Comunidad de"="ESMD","Murcia, Región de"="ESMC","Navarra, Comunidad Foral de"="ESNC",
+  "País Vasco"="ESPV","Rioja, La"="ESRI","Ceuta"="ESCE","Melilla"="ESML"
+)
+
+alias_id <- c(
+  "Castilla - La Mancha"="ESCM",
+  "Castilla-La Mancha"="ESCM",
+  "Comunidad Valenciana"="ESVC",
+  "Comunitat Valenciana"="ESVC",
+  "Illes Balears"="ESIB",
+  "Islas Baleares"="ESIB",
+  "País Vasco"="ESPV",
+  "Pais Vasco"="ESPV",
+  "Comunidad de Madrid"="ESMD",
+  "Madrid, Comunidad de"="ESMD",
+  "Región de Murcia"="ESMC",
+  "Murcia, Región de"="ESMC",
+  "Principado de Asturias"="ESAS",
+  "Asturias, Principado de"="ESAS",
+  "La Rioja"="ESRI",
+  "Rioja, La"="ESRI"
+)
+alias_id <- c(alias_id, codigos_geo)
+
+ccaa_ref <- readxl::read_excel("CCAA_PROVINCIA.xlsx", sheet = "CCAA_PROVINCIA") %>%
+  dplyr::distinct(`Comunidad Autónoma`) %>%
+  dplyr::mutate(id = unname(codigos_geo[`Comunidad Autónoma`])) %>%
+  dplyr::transmute(id, ccaa_label = `Comunidad Autónoma`)
+
+codigos_geo_normalizados <- codigos_geo %>% setNames(tolower(iconv(names(codigos_geo), to = "ASCII//TRANSLIT")))
+pib_ccaa <- pib_ccaa %>% mutate(cod_geo = codigos_geo_normalizados[ccaa]) %>%
+  mutate(cod_geo = ifelse(ccaa == "castilla - la mancha", "ESCM", cod_geo))
+
+join <- dplyr::left_join(geoj_ti, pib_ccaa, by = c("id" = "cod_geo")) %>%
+  dplyr::left_join(ccaa_ref, by = "id") %>%
+  dplyr::mutate(ccaa_label = dplyr::coalesce(ccaa_label, ccaa))
+
+# ===== Provincias: referencia nombre↔CCAA desde Excel =====
+tmp <- read_excel("CCAA_PROVINCIA.xlsx")
+nm  <- names(tmp)
+col_com <- grep("(?i)comunid|ccaa", nm, value = TRUE)[1]
+col_pro <- grep("(?i)^provincia$|^prov$", nm, value = TRUE)[1]
+mapeo_ccaa <- tmp %>%
+  transmute(
+    comunidad = .data[[col_com]],
+    provincia = .data[[col_pro]]
+  ) %>%
+  mutate(
+    comunidad = str_trim(as.character(comunidad)),
+    provincia = str_trim(sub("^[0-9]+[[:space:]]+", "", as.character(provincia)))
+  ) %>%
+  distinct(provincia, .keep_all = TRUE) %>%
+  mutate(prov_norm = norm_txt(provincia))
+
+# Emparejar provincias.json con provincias del Excel
+prov_ref <- geoj_prov_ti %>%
+  left_join(mapeo_ccaa, by = c("prov_norm" = "prov_norm")) %>%
+  transmute(id, prov_label, Provincia = provincia, `Comunidad Autónoma` = comunidad)
+# Fallback: búsqueda por tokens si no hay match exacto del nombre normalizado
+prov_norm_lookup <- geoj_prov_ti %>% dplyr::select(id, prov_label, prov_norm)
+# Diccionario de alias provincia -> id del GeoJSON
+alias_prov_id <- c(
+  "a coruna"="ESC","coruna a"="ESC","la coruna"="ESC",
+  "ourense"="ESOR","orense"="ESOR",
+  "alava"="ESVI","araba"="ESVI","araba alava"="ESVI",
+  "lleida"="ESL","lerida"="ESL",
+  "girona"="ESGI","gerona"="ESGI",
+  "castello"="ESCS","castello de la plana"="ESCS","castellon"="ESCS","castellon de la plana"="ESCS",
+  "valencia"="ESV","valencia valencia"="ESV","valencia/valencia"="ESV",
+  "alicante"="ESA","alacant"="ESA",
+  "illes balears"="ESPM","islas baleares"="ESPM","baleares"="ESPM",
+  "las palmas"="ESGC","palmas las"="ESGC",
+
+  "alicante"="ESA","alacant"="ESA","alicante alacant"="ESA",
+  "castello"="ESCS","castello de la plana"="ESCS","castellon"="ESCS","castellon de la plana"="ESCS",
+  "illes balears"="ESPM","islas baleares"="ESPM","baleares"="ESPM","balears"="ESPM",
+
+  "la rioja"="ESLO","rioja la"="ESLO",
+  "vizcaya"="ESBI","guipuzcoa"="ESSS",
+  "castellon castello"="ESCS",
+  "balears illes"="ESPM",
+  "castello castellon"="ESCS"
+)
+
+match_id_by_token <- function(prov_norm_vec){
+  sapply(prov_norm_vec, function(x){
+    if(is.na(x) || x=="") return(NA_character_)
+    idx <- which(grepl(x, prov_norm_lookup$prov_norm, fixed = TRUE))
+    if(length(idx)>0) prov_norm_lookup$id[idx[1]] else NA_character_
+  })
+}
+
+
+# ===== Dataset unificado para CCAA (PIB pc + Ocupados por sector) =====
+pib_long <- join %>%
+  transmute(id, ccaa_label, periodo = as.character(periodo), variable = "PIB per cápita", valor = total)
+
+occ_ccaa_year <- ocupados_ambos_sexos %>%
+  group_by(ccaa, Anio, Sector.económico) %>%
+  summarise(total = sum(Total, na.rm = TRUE), .groups = "drop") %>%
+  rename(periodo = Anio) %>%
+  mutate(periodo = as.character(periodo),
+         variable = paste0("Ocupados - ", Sector.económico)) %>%
+  mutate(id = unname(alias_id[ccaa])) %>%
+  left_join(ccaa_ref, by = "id") %>%
+  transmute(id, ccaa_label, periodo, variable, valor = total) %>%
+  filter(!is.na(id))
+
+map_long_ccaa <- bind_rows(pib_long, occ_ccaa_year)
+
+# ===== Provincias: PIB pc y Ocupados por sector (agregado anual) =====
+# tabla_final ya contiene PIB per cápita por provincia y año
+tabla_final <- tibble(provincia=character(), anio=integer())
+suppressWarnings({
+  tasas_r <- readr::read_delim("tasas_provincias.csv", delim=";", locale=locale(decimal_mark=","),
+                      col_types=cols(.default=col_character()), trim_ws=TRUE, show_col_types=FALSE)
+  names(tasas_r)[1:6] <- c("sexo","ambito","provincia","tasa","periodo","valor")
+  tasas_anual_r <- tasas_r %>%
+    filter(sexo=="Ambos sexos") %>%
+    mutate(anio=as.integer(str_sub(periodo,1,4)),
+           valor=parse_number(gsub("\\.", "", valor), locale=locale(decimal_mark=","))) %>%
+    group_by(provincia, anio, tasa) %>% summarise(valor=mean(valor, na.rm=TRUE), .groups="drop") %>%
+    pivot_wider(names_from=tasa, values_from=valor) %>%
+    rename(
+      tasa_actividad = `Tasa de actividad`,
+      tasa_empleo    = `Tasa de empleo de la población`,
+      tasa_paro      = `Tasa de paro de la población`
+    )
+  for(v in c("tasa_actividad","tasa_empleo","tasa_paro")){
+    if(max(tasas_anual_r[[v]], na.rm=TRUE) > 100) tasas_anual_r[[v]] <- tasas_anual_r[[v]]/100
+  }
+  pib_raw_r <- read_excel("PIB por habitante.xlsx", col_names = FALSE)
+  years_r   <- suppressWarnings(as.integer(as.vector(pib_raw_r[8, -1])))
+  pib_dat_r <- pib_raw_r[-(1:8), 1:(length(years_r)+1)]
+  names(pib_dat_r) <- c("provincia", years_r)
+  pib_long_r <- pib_dat_r %>%
+    filter(!is.na(provincia), !str_detect(provincia, "Total Nacional")) %>%
+    pivot_longer(-provincia, names_to="anio", values_to="pib_per_capita") %>%
+    mutate(anio=as.integer(anio), pib_per_capita=as.numeric(pib_per_capita))
+
+  tabla_final <- inner_join(tasas_anual_r, pib_long_r, by=c("provincia","anio")) %>%
+    filter(anio>=2004, anio<=2020) %>%
+    select(provincia, anio, tasa_paro, tasa_empleo, tasa_actividad, pib_per_capita) %>%
+    arrange(provincia, anio) %>%
+    rename(
+      Provincia        = provincia,
+      Año              = anio,
+      `Tasa de paro`   = tasa_paro,
+      `Tasa de empleo` = tasa_empleo,
+      `Tasa de actividad` = tasa_actividad,
+      `PIB per cápita` = pib_per_capita
+    ) %>%
+    mutate(
+      Provincia           = str_trim(sub("^[0-9]+[[:space:]]+", "", Provincia)),
+      `Tasa de paro`      = round(`Tasa de paro`, 2),
+      `Tasa de empleo`    = round(`Tasa de empleo`, 2),
+      `Tasa de actividad` = round(`Tasa de actividad`, 2)
+    )
+})
+
+# PIB pc provincial
+pib_prov_long <- tabla_final %>%
+  mutate(Provincia_norm = norm_txt(Provincia)) %>%
+  left_join(prov_ref %>% transmute(id, Provincia, Provincia_norm = norm_txt(Provincia), prov_label), by = "Provincia_norm") %>%
+  mutate(id = dplyr::coalesce(id, alias_prov_id[Provincia_norm], match_id_by_token(Provincia_norm))) %>%
+  left_join(prov_norm_lookup, by = "id") %>%
+  transmute(id, ccaa_label = dplyr::coalesce(prov_label.x, prov_label.y), periodo = as.character(Año), variable = "PIB per cápita", valor = `PIB per cápita`) %>%
+  filter(!is.na(id), !is.na(valor))
+
+# Ocupados por sector provincial
+occ_prov_raw <- read.csv("ocupados_sector_provincias.csv", sep = ";")
+occ_prov_year <- occ_prov_raw %>%
+  filter(!grepl("Melilla|Ceuta|Total Nacional", Provincias),
+         Sector.económico != "Total") %>%
+  mutate(
+    Provincia = stringr::str_trim(stringr::str_sub(Provincias, 4)),
+    Anio = as.integer(substr(Periodo, 1, 4)),
+    Total = as.numeric(gsub("\\.", "", gsub(",", ".", Total)))
+  ) %>%
+  group_by(Provincia, Anio, Sector.económico) %>%
+  summarise(total = mean(Total, na.rm = TRUE) / 10, .groups = "drop") %>%  # promedio anual y dividido entre 10
+  mutate(Provincia_norm = norm_txt(Provincia)) %>%
+  left_join(prov_ref %>%
+              transmute(id, Provincia, Provincia_norm = norm_txt(Provincia), prov_label),
+            by = "Provincia_norm") %>%
+  mutate(id = dplyr::coalesce(id, alias_prov_id[Provincia_norm], match_id_by_token(Provincia_norm))) %>%
+  left_join(prov_norm_lookup, by = "id") %>%
+  transmute(
+    id,
+    ccaa_label = dplyr::coalesce(prov_label.x, prov_label.y),
+    periodo = as.character(Anio),
+    variable = paste0("Ocupados - ", Sector.económico),
+    valor = total
+  ) %>%
+  filter(!is.na(id))
+
+
+map_long_prov <- bind_rows(pib_prov_long, occ_prov_year)
+
+# ===== Unificado por nivel =====
+map_long_all <- bind_rows(
+  map_long_ccaa %>% mutate(nivel = "Comunidad autónoma"),
+  map_long_prov %>% mutate(nivel = "Provincias")
+)
+
+years_by_var_nivel <- years_for_safe(map_long_all, by_cols = c("nivel","variable"))
+years_for_nivel <- function(nivel, var){
+  # Robust: calcula años desde fuentes base si el unificado no tiene filas
+  # Comunidad autónoma
+  if (nivel == "Comunidad autónoma") {
+    if (identical(var, "PIB per cápita")) {
+      y <- suppressWarnings(as.integer(unique(pib_ccaa$periodo)))
+      y <- sort(y[!is.na(y)]); return(y)
+    } else {
+      # Ocupados por sector en CCAA
+      y <- sort(unique(ocupados_ambos_sexos$Anio)); return(y)
+    }
+  }
+  # Provincias
+  if (nivel == "Provincias") {
+    if (identical(var, "PIB per cápita")) {
+      y <- sort(unique(as.integer(tabla_final$Año))); return(y)
+    } else {
+      y <- sort(unique(as.integer(occ_prov_year$periodo))); return(y)
+    }
+  }
+  integer()
+}
+```
+
+Mapa coroplético
+=========================================
+
+Column {.sidebar data-width=350}
+--------------------------------------------------
+
+```{r}
+# Selector de nivel + variable y, debajo, el de año (dinámico por nivel/variable)
+selectInput(
+  "nivel_geo",
+  label = "Nivel geográfico:",
+  choices = c("Comunidad autónoma","Provincias"),
+  selected = "Comunidad autónoma"
+)
+
+selectInput(
+  "var_map",
+  label = "Variable:",
+  choices = sort(unique(map_long_all$variable)),
+  selected = "PIB per cápita"
+)
+
+output$year_choices <- renderUI({
+  req(input$var_map, input$nivel_geo)
+  yrs <- years_for_nivel(input$nivel_geo, input$var_map)
+  yrs <- yrs[yrs >= 2004 & yrs <= 2020]
+  if(length(yrs)==0){ yrs <- NA_integer_ }
+  if(length(yrs)==0){
+    return(div(tags$em("Sin años disponibles para esta selección")))  # evita errores de UI
+  }
+  selectInput(
+    "anio1",
+    label = "Año:",
+    choices = yrs,
+    selected = max(yrs, na.rm = TRUE)
+  )
+})
+uiOutput("year_choices")
+```
+
+```{r}
+# Panel lateral reactivo: tabla de valores según selección
+inputs.processing <- reactive({
+  req(input$var_map, input$nivel_geo, input$anio1)
+  map_long_all %>%
+    filter(nivel == input$nivel_geo,
+           periodo == as.character(input$anio1),
+           variable == input$var_map) %>%
+    select(id, name = ccaa_label, valor) %>%
+    arrange(desc(valor)) %>%
+    tidyr::drop_na()
+})
+```
+
+### 
+
+```{r}
+renderTable({
+  tb <- inputs.processing()
+  if (nrow(tb) == 0) return(tibble(`Sin datos` = "No hay valores para la selección"))
+  etiqueta <- if (input$nivel_geo == "Provincias") "Provincia" else "Comunidad Autónoma"
+  out <- tb %>% mutate(valor = prettyNum(round(valor, digits=0), big.mark=".")) %>% select(-id)
+  names(out)[names(out) == "name"] <- etiqueta
+  if (input$var_map == "PIB per cápita") {
+    names(out)[names(out) == "valor"] <- "PIB per cápita"
+  } else {
+    names(out)[names(out) == "valor"] <- "Ocupados (en miles de personas)"
+  }
+  out
+})
+```
+
+Column
+--------------------------------------------------
+
+### 
+
+```{r}
+leaflet::renderLeaflet({
+  req(input$var_map, input$nivel_geo, input$anio1)
+
+  sel <- map_long_all %>%
+    filter(nivel == input$nivel_geo,
+           periodo == as.character(input$anio1),
+           variable == input$var_map) %>%
+    select(id, label = ccaa_label, valor)
+
+  if (nrow(sel) == 0) {
+    return(leaflet::leaflet() %>% addTiles() %>% htmlwidgets::onRender("function(el,x){el.style.height='60vh';}"))
+  }
+
+  if (input$nivel_geo == "Provincias") {
+    geotib <- geoj_prov_ti
+    geoobj <- geoj_prov
+    name_fallback <- geotib$prov_label
+  } else {
+    geotib <- geoj_ti
+    geoobj <- geoj
+    name_fallback <- if("name" %in% names(geotib)) geotib$name else as.character(geotib$id)
+  }
+
+  geoj_vals <- geotib %>% left_join(sel, by = "id")
+  pal <- colorQuantile("YlOrRd", geoj_vals$valor, n = 9, na.color = "transparent")
+
+  nom <- ifelse(is.na(geoj_vals$label), name_fallback, geoj_vals$label)
+  etiqueta_var <- if (input$var_map == "PIB per cápita") input$var_map else paste0(input$var_map, " (en miles de personas)")
+  etiquetas <- paste0("<strong>", nom,
+                      "</strong><br>", etiqueta_var, ": ",
+                      prettyNum(round(geoj_vals$valor, 0), big.mark = ".")) %>%
+    lapply(htmltools::HTML)
+
+  geoobj %>%
+    leaflet() %>%
+    setView(lng = -4, lat = 40, zoom = 5) %>%
+    addPolygons(
+      fillColor = ~pal(geoj_vals$valor),
+      weight = 1, opacity = 1, color = "white", dashArray = "3", fillOpacity = 0.7,
+      highlightOptions = highlightOptions(weight = 2, color = rgb(0.2, 0.2, 0.2), dashArray = "", fillOpacity = 0.7, bringToFront = TRUE),
+      label = etiquetas
+    ) %>%
+    addLegend("bottomleft", pal = pal, values = geoj_vals$valor,
+      title = input$var_map,
+      labFormat = function(type, cuts, p) {
+        n = length(cuts); x = (cuts[-n] + cuts[-1])/2; x = prettyNum(round(x, 0), big.mark = "."); as.character(x)
+      },
+      opacity = 1
+    ) %>%
+    htmlwidgets::onRender("function(el, x) { el.style.height = '100vh'; }")
+})
+```
+
+Evolución de ocupados
+=========================================
+
+Column {.sidebar data-width=230}
+--------------------------------------------------
+
+```{r}
+selectInput(
+  "ccaa1",
+  label = "Comunidad Autónoma:",
+  choices = c("Toda España", sort(unique(unique(ccaa_provincia$ccaa[!ccaa_provincia$ccaa %in% c("Ceuta", "Melilla")])))),
+  selected = "Toda España"
+)
+
+selectInput("inicio_occ","Año de inicio:", choices = years_occ, selected = min(years_occ))
+selectInput("fin_occ","Año de fin:",     choices = years_occ, selected = max(years_occ))
+```
+
+```{r}
+# Almacén global para paleta de sectores de ocupados
+.occ_palette <- NULL
+```
+
+```{r}
+observeEvent(input$inicio_occ, {
+  req(input$inicio_occ)
+  updateSelectInput(
+    session, "fin_occ",
+    choices  = years_occ[years_occ >= input$inicio_occ],
+    selected = max(years_occ[years_occ >= input$inicio_occ])
+  )
+})
+```
+
+Column
+-------------------------------------
+
+### Distribución sectorial (% ocupados)
+
+```{r}
+highcharter::renderHighchart({
+  df <- ocupados_ambos_sexos %>%
+    dplyr::filter( (input$ccaa1 == "Toda España") | ccaa == input$ccaa1,
+                  Anio >= input$inicio_occ,
+                  Anio <= input$fin_occ) %>%
+    dplyr::group_by(Sector.económico) %>%
+    dplyr::summarise(total = sum(Total, na.rm = TRUE), .groups = "drop") %>%
+    dplyr::mutate(pct = 100 * total / sum(total))
+
+  df <- dplyr::arrange(df, dplyr::desc(pct))
+  sectores <- unique(df$Sector.económico)
+  pal_vec <- RColorBrewer::brewer.pal(min(8, length(sectores)), "Set2")[seq_len(min(8, length(sectores)))]
+  names(pal_vec) <- sectores
+  .occ_palette <<- pal_vec
+
+  highcharter::hchart(
+    df, "pie",
+    highcharter::hcaes(name = Sector.económico, y = pct)
+  ) %>%
+    highcharter::hc_plotOptions(
+      pie = list(
+        innerSize = "55%",
+        dataLabels = list(
+          enabled = TRUE,
+          format = "{point.name}: {point.y:.1f}%"
+        ),
+        showInLegend = TRUE
+      )
+    ) %>%
+    highcharter::hc_tooltip(
+      pointFormat = "<b>{point.name}</b><br>Porcentaje: {point.y:.1f}%"
+    ) %>%
+    highcharter::hc_colors(unname(.occ_palette)) %>%
+    highcharter::hc_title(text = NULL)
+})
+```
+
+Column
+-------------------------------------
+
+### Comparativa de series temporales
+
+```{r}
+
+highcharter::renderHighchart({
+  ocupados_ambos_sexos %>%
+    dplyr::mutate(
+      Anio = as.integer(substr(Periodo, 1, 4)),
+      ccaa = ccaa,
+      sector = Sector.económico
+    ) %>%
+    dplyr::filter((input$ccaa1 == "Toda España") | ccaa == input$ccaa1,
+                  Anio >= input$inicio_occ,
+                  Anio <= input$fin_occ) %>%
+    dplyr::group_by(sector, Anio) %>%
+    dplyr::summarise(ocupados = sum(Total, na.rm = TRUE), .groups = "drop") %>%
+    dplyr::mutate(sector = if (!is.null(.occ_palette)) factor(sector, levels = names(.occ_palette)) else sector) %>%
+    dplyr::arrange(sector, Anio) %>%
+    highcharter::hchart(type = "line", hcaes(x = Anio, y = ocupados, group = sector)) %>%
+    highcharter::hc_colors(if (!is.null(.occ_palette)) unname(.occ_palette) else NULL) %>%
+    highcharter::hc_xAxis(title = list(text = "Año")) %>%
+    highcharter::hc_yAxis(title = list(text = "Ocupados (en miles de personas)"))
+})
+
+```
+
+Mapa de calor de tasas
+=========================================
+
+Column {.sidebar data-width=230}
+--------------------------------------------------
+
+```{r}
+selectInput(
+  "ccaa_heat",
+  label = "Comunidad Autónoma:",
+  choices = sort(unique(ccaa_provincia$ccaa)),
+  selected = "Andalucía"
+)
+
+selectInput(
+  "tasa_heat",
+  label = "Tipo de tasa:",
+  choices = c("Tasa de paro","Tasa de empleo","Tasa de actividad"),
+  selected = "Tasa de paro"
+)
+
+years_heat <- sort(unique(as.integer(tabla_final$Año)))
+selectInput("anio_ini_heat","Año de inicio:", choices = years_heat, selected = min(years_heat))
+selectInput("anio_fin_heat","Año de fin:",     choices = years_heat, selected = max(years_heat))
+```
+
+```{r}
+observeEvent(input$anio_ini_heat, {
+  req(input$anio_ini_heat)
+  updateSelectInput(
+    session, "anio_fin_heat",
+    choices  = years_heat[years_heat >= input$anio_ini_heat],
+    selected = max(years_heat[years_heat >= input$anio_ini_heat])
+  )
+})
+```
+
+Row
+-------------------------------------
+
+### Mapa de calor
+
+```{r}
+renderPlotly({
+  df <- tabla_final %>%
+    left_join(mapeo_ccaa %>% select(comunidad, provincia), by = c("Provincia" = "provincia")) %>%
+    rename(`Comunidad Autónoma` = comunidad) %>%
+    filter(`Comunidad Autónoma` == input$ccaa_heat) %>%
+    transmute(
+      Provincia = forcats::fct_reorder(Provincia, `Tasa de paro`, .fun = mean, .na_rm = TRUE),
+      Año = as.integer(Año),
+      valor = .data[[input$tasa_heat]]
+    ) %>%
+    filter(Año >= input$anio_ini_heat,
+           Año <= input$anio_fin_heat) %>%
+    arrange(Provincia, Año)
+
+  plot_ly(
+    data = df,
+    x = ~Año, y = ~Provincia, z = ~valor,
+    type = "heatmap",
+    hovertemplate = paste0(
+      "Provincia: %{y}<br>Año: %{x}<br>", input$tasa_heat, ": %{z:.2f}<extra></extra>"
+    )
+  )
+})
+```
+
+
+
+```{r pca_prep}
+# ===== PCA
+
+
+# Garantía: si no existen las tablas tasa_*_total, las reconstruimos desde 'tasas_provincias.csv'
+if(!exists("tasa_paro_total") || !exists("tasa_empleo_total") || !exists("tasa_actividad_total")){
+  tasas_r_guard <- readr::read_delim("tasas_provincias.csv", delim=";", locale=locale(decimal_mark=","),
+                      col_types=cols(.default=col_character()), trim_ws=TRUE, show_col_types=FALSE)
+  # Intento de nombres estándar
+  if(ncol(tasas_r_guard) >= 6){
+    names(tasas_r_guard)[1:6] <- c("Sexo","Ambito","Provincias","Tasas","Periodo","Total")
+  }
+  tasas_r_guard <- tasas_r_guard %>% dplyr::filter(Periodo >= "2004T1" & Periodo <= "2020T4")
+  tasa_actividad <- subset(tasas_r_guard, Tasas == "Tasa de actividad")
+  tasa_empleo    <- subset(tasas_r_guard, Tasas == "Tasa de empleo de la población")
+  tasa_paro      <- subset(tasas_r_guard, Tasas == "Tasa de paro de la población")
+  # Elimina columnas solo si existen
+  drop_cols <- function(df) dplyr::select(df, -dplyr::any_of(c("Sexo","Total.Nacional","Tasas")))
+  tasa_actividad_total <<- drop_cols(dplyr::filter(tasa_actividad, Sexo == "Ambos sexos"))
+  tasa_empleo_total    <<- drop_cols(dplyr::filter(tasa_empleo,    Sexo == "Ambos sexos"))
+  tasa_paro_total      <<- drop_cols(dplyr::filter(tasa_paro,      Sexo == "Ambos sexos"))
+  # A numérico
+  to_num <- function(x) suppressWarnings(as.numeric(gsub(",", ".", x)))
+  tasa_paro_total$Total      <<- to_num(tasa_paro_total$Total)
+  tasa_empleo_total$Total    <<- to_num(tasa_empleo_total$Total)
+  tasa_actividad_total$Total <<- to_num(tasa_actividad_total$Total)
+}
+
+ocupados_sector_provincias <- read.csv("ocupados_sector_provincias.csv", sep = ";")
+ocupados_sector_provincias <- ocupados_sector_provincias %>%
+  filter(!Provincias %in% c("52 Melilla","51 Ceuta","Total Nacional"), Sector.económico != "Total", str_ends(Periodo, "T4")) %>%
+  mutate(
+    Provincias = str_sub(Provincias, 4),
+    Periodo    = str_sub(Periodo, 1, nchar(Periodo) - 2),
+    Total      = as.numeric(gsub("\\.", "", gsub(",", ".", Total)))
+  ) %>%
+  filter(!is.na(Total)) %>%
+  pivot_wider(names_from = Sector.económico, values_from = Total, values_fill = list(Total = 0))
+
+pib_hab_provincias_aux <- pib_por_habitante %>%
+  filter(!is.na(Provincias) & Provincias != "") %>%
+  select(-Comunidades.y.Ciudades.Autónomas) %>%
+  filter(!Provincias %in% c("Melilla","Ceuta"))
+
+tasa_paro_provincias_aux <- tasa_paro_total %>%
+  filter(!is.na(Provincias) & Provincias != "") %>%
+  mutate(Provincias = str_sub(Provincias, 4)) %>%
+  filter(!Provincias %in% c("Melilla","Ceuta"), str_ends(Periodo, "T4")) %>%
+  mutate(Periodo = str_sub(Periodo, 1, nchar(Periodo) - 2))
+
+tasa_actividad_provincias_aux <- tasa_actividad_total %>%
+  filter(!is.na(Provincias) & Provincias != "") %>%
+  mutate(Provincias = str_sub(Provincias, 4)) %>%
+  filter(!Provincias %in% c("Melilla","Ceuta"), str_ends(Periodo, "T4")) %>%
+  mutate(Periodo = str_sub(Periodo, 1, nchar(Periodo) - 2))
+
+tasa_empleo_provincias_aux <- tasa_empleo_total %>%
+  filter(!is.na(Provincias) & Provincias != "") %>%
+  mutate(Provincias = str_sub(Provincias, 4)) %>%
+  filter(!Provincias %in% c("Melilla","Ceuta"), str_ends(Periodo, "T4")) %>%
+  mutate(Periodo = str_sub(Periodo, 1, nchar(Periodo) - 2))
+
+tasa_paro_provincias_aux      <- tasa_paro_provincias_aux      %>% mutate(Periodo = as.character(Periodo)) %>% select(Provincias, Periodo, Total)
+tasa_actividad_provincias_aux <- tasa_actividad_provincias_aux %>% mutate(Periodo = as.character(Periodo)) %>% select(Provincias, Periodo, Total)
+tasa_empleo_provincias_aux    <- tasa_empleo_provincias_aux    %>% mutate(Periodo = as.character(Periodo)) %>% select(Provincias, Periodo, Total)
+pib_hab_provincias_aux        <- pib_hab_provincias_aux        %>% mutate(Periodo = as.character(Periodo)) %>% select(Provincias, Periodo, Total)
+
+ocupados_sector_prov_sel_aux <- ocupados_sector_provincias %>% select(Provincias, Periodo, Agricultura, Industria, Construcción, Servicios)
+
+df_atributos <- tasa_paro_provincias_aux %>%
+  left_join(tasa_actividad_provincias_aux, by = c("Provincias","Periodo"), suffix = c("_paro","_actividad")) %>%
+  left_join(tasa_empleo_provincias_aux,    by = c("Provincias","Periodo"), suffix = c("_paro","_empleo")) %>%
+  left_join(pib_hab_provincias_aux,        by = c("Provincias","Periodo"), suffix = c("_paro","_pib")) %>%
+  left_join(ocupados_sector_prov_sel_aux,  by = c("Provincias","Periodo")) %>%
+  rename(
+    Tasa_Paro           = Total_paro,
+    Tasa_Actividad      = Total_actividad,
+    Tasa_Empleo         = Total_paro_paro,
+    PIB_Per_Capita      = Total_pib,
+    Ocupados_Agricultura= Agricultura,
+    Ocupados_Industria  = Industria,
+    Ocupados_Construccion= Construcción,
+    Ocupados_Servicios  = Servicios
+  ) %>% drop_na() %>%
+  mutate(PIB_Per_Capita = as.numeric(gsub(",", "", gsub("\\.", "", as.character(PIB_Per_Capita)))))
+
+df_atributos_agrupado <- df_atributos %>% group_by(Provincias) %>% summarise(across(Tasa_Paro:Ocupados_Servicios, mean, na.rm = TRUE)) %>%
+  tibble::column_to_rownames("Provincias")
+pca1 <- prcomp(df_atributos_agrupado, scale = TRUE)
+
+```
+Análisis de atributos
+=========================================
+
+Row
+-------------------------------------
+
+### Matriz de correlación
+
+```{r,fig.asp=1.1}
+highcharter::renderHighchart({
+  mat <- df_atributos %>%
+    dplyr::select(-Provincias, -Periodo) %>%
+    cor(use = "complete.obs")
+
+  highcharter::hchart(mat, type = "heatmap") %>%
+    highcharter::hc_chart(animation = FALSE) %>%
+    highcharter::hc_plotOptions(
+      heatmap = list(
+        animation = FALSE,
+        states = list(hover = list(enabled = TRUE, borderWidth = 0))
+      )
+    ) %>%
+    highcharter::hc_tooltip(useHTML = FALSE)
+})
+```
+
+### Porcentaje de varianza explicada por las componentes principales
+
+```{r}
+renderPlotly({
+  p <- tibble(
+    label = forcats::fct_inorder(paste("PC", 1:length(pca1$sdev))),
+    varPercent = pca1$sdev^2 / sum(pca1$sdev^2) * 100
+  ) %>%
+    ggplot(aes(x = label, y = varPercent)) +
+    geom_bar(stat = "identity", fill = "#2780E3") +
+    labs(x = "Componentes Principales", y = "Porcentaje varianza explicada") +
+    geom_text(aes(label = paste0(round(varPercent, 1), "%")),
+              size = 3, colour = "black", fontface = "bold", nudge_y = 1)
+
+  g <- plotly::ggplotly(p, tooltip = NULL)
+  g <- plotly::style(g, hoverinfo = "skip")
+  g
+})
+```
+
+Row
+-------------------------------------
+
+### Gráfico de dispersión con las dos primeras componentes
+
+```{r}
+highcharter::renderHighchart({
+  hchart(pca1)
+})
+```
+Comparación PIB y tasas
+=========================================
+
+Column {.sidebar data-width=270}
+--------------------------------------------------
+
+```{r}
+selectInput(
+  "anio_reg",
+  label = "Año:",
+  choices = sort(unique(as.integer(tabla_final$Año))),
+  selected = min(tabla_final$Año, na.rm = TRUE)
+)
+
+selectInput(
+  "x_scale_reg",
+  label = "Transformación del PIB per cápita:",
+  choices = c("Ninguna" = "none", "Raíz cuadrada" = "sqrt", "Logarítmica" = "log"),
+  selected = "none"
+)
+
+selectInput(
+  "indicador_reg",
+  label = "Tipo de tasa:",
+  choices = c("Tasa de paro","Tasa de empleo","Tasa de actividad"),
+  selected = "Tasa de paro"
+)
+
+selectInput(
+  "y_scale_reg",
+  label = "Transformación de la tasa laboral:",
+  choices = c("Ninguna" = "none", "Logarítmica" = "log", "Box-Cox" = "boxcox"),
+  selected = "none"
+)
+```
+
+### Resultados
+
+```{r}
+renderTable({
+  tasa_col <- input$indicador_reg
+  tb <- tabla_final %>%
+    filter(Año == input$anio_reg) %>%
+    transmute(x = `PIB per cápita`, y = .data[[tasa_col]]) %>%
+    filter(!is.na(x), !is.na(y))
+
+  if (input$x_scale_reg == "sqrt") tb$x <- sqrt(tb$x)
+  if (input$x_scale_reg == "log")  tb$x <- log(tb$x)
+
+  lambda <- NA_real_
+  if (input$y_scale_reg %in% c("log","boxcox")) tb <- dplyr::filter(tb, x > 0, y > 0)
+  if (input$y_scale_reg == "log")  tb$y <- log(tb$y)
+  if (input$y_scale_reg == "boxcox"){
+    bc <- MASS::boxcox(y ~ x, data = tb)
+    lambda <- round(bc$x[which.max(bc$y)], 6)
+    tb$y <- if (lambda != 0) tb$y^lambda / lambda else log(tb$y)
+  }
+
+  fit <- lm(y ~ x, data = tb)
+  a <- unname(coef(fit)[2]); b <- unname(coef(fit)[1])
+
+  labels <- c("Correlación (PIB–tasa)",
+              "Pendiente de la regresión",
+              "Intercepto de la regresión")
+  values <- c(
+    round(cor(tb$x, tb$y, use = "complete.obs"), 6),
+    formatC(a, digits = 8, format = "fg"),
+    formatC(b, digits = 8, format = "fg")
+  )
+  if (input$y_scale_reg == "boxcox"){
+    labels <- c(labels,"Lambda de Box-Cox")
+    values <- c(values, round(lambda, 6))
+  }
+  tibble(Parámetro = labels, Valor = values)
+})
+```
+
+Column
+--------------------------------------------------
+
+### Relación entre PIB per cápita y tasas laborales
+
+```{r}
+renderPlotly({
+  tasa_col <- input$indicador_reg
+  tb <- tabla_final %>%
+    filter(Año == input$anio_reg) %>%
+    transmute(
+      Provincia = Provincia,
+      x_raw = `PIB per cápita`,
+      y_raw = .data[[tasa_col]]
+    ) %>%
+    filter(!is.na(x_raw), !is.na(y_raw)) %>%
+    mutate(x = x_raw, y = y_raw) %>%
+    dplyr::left_join(ccaa_provincia %>% dplyr::select(Provincia = prov, `Comunidad autónoma` = ccaa), by = "Provincia")
+
+  if (input$x_scale_reg == "sqrt") tb$x <- sqrt(tb$x)
+  if (input$x_scale_reg == "log")  tb$x <- log(tb$x)
+
+  lambda <- NA_real_
+  if (input$y_scale_reg %in% c("log","boxcox")) tb <- dplyr::filter(tb, x > 0, y > 0)
+  if (input$y_scale_reg == "log")  tb$y <- log(tb$y)
+  if (input$y_scale_reg == "boxcox"){
+    bc <- MASS::boxcox(y ~ x, data = tb)
+    lambda <- round(bc$x[which.max(bc$y)], 6)
+    tb$y <- if (lambda != 0) tb$y^lambda / lambda else log(tb$y)
+  }
+
+  fit <- lm(y ~ x, data = tb)
+  a <- unname(coef(fit)[2]); b <- unname(coef(fit)[1])
+
+  tb$text <- paste0(
+    "<br>", "Provincia: ", tb$Provincia,
+    "<br>Comunidad autónoma: ", tb$`Comunidad autónoma`,
+    "<br>PIB per cápita: ", round(tb$x_raw, 0),
+    "<br>", tasa_col, ": ", gsub("\\.", ",", sprintf("%.2f", tb$y_raw))
+  )
+
+  x1 <- min(tb$x, na.rm = TRUE); x2 <- max(tb$x, na.rm = TRUE)
+  y1 <- a*x1 + b; y2 <- a*x2 + b
+
+  plot_ly(data = tb,
+          x = ~x, y = ~y,
+          type = "scatter", mode = "markers",
+          color = ~Provincia,
+          text = ~text, hoverinfo = "text",
+          showlegend = FALSE) %>%
+    add_segments(x = x1, xend = x2, y = y1, yend = y2,
+                 inherit = FALSE, showlegend = FALSE) %>%
+    layout(
+      xaxis = list(title = "PIB per cápita"),
+      yaxis = list(title = tasa_col)
+    )
+})
+```
+
+Column {data-width=400}
+--------------------------------------------------
+
+### Valores provinciales de PIB per cápita y tasas
+
+```{r}
+DT::renderDataTable({
+  tasa_col <- input$indicador_reg
+  out <- tabla_final %>%
+    filter(Año == input$anio_reg) %>%
+    transmute(
+      Provincia = Provincia,
+      `PIB per cápita` = `PIB per cápita`,
+      tasa = .data[[tasa_col]]
+    ) %>%
+    filter(!is.na(`PIB per cápita`), !is.na(tasa)) %>%
+    arrange(desc(`PIB per cápita`)) %>%
+    head(300)
+  names(out)[names(out) == "tasa"] <- tasa_col
+  out <- dplyr::left_join(out, ccaa_provincia %>% dplyr::select(Provincia = prov, `Comunidad autónoma` = ccaa), by = "Provincia")
+  out <- dplyr::relocate(out, `Comunidad autónoma`, .after = Provincia)
+  out[["PIB per cápita"]] <- as.integer(round(out[["PIB per cápita"]], 0))
+  out[[tasa_col]] <- gsub("\\.", ",", sprintf("%.2f", out[[tasa_col]]))
+DT::datatable(
+  out,
+  rownames = FALSE,
+  class = 'stripe hover',
+  options = list(
+    pageLength = 100,
+    autoWidth  = TRUE,
+    order = list(list(which(names(out)=="PIB per cápita")-1, "desc")),
+    language = list(
+      decimal     = ",",
+      thousands   = ".",
+      lengthMenu  = "Mostrar _MENU_ registros",
+      info        = "Mostrando _START_ a _END_ de _TOTAL_ registros",
+      infoEmpty   = "Mostrando 0 a 0 de 0 registros",
+      infoFiltered= "(filtrado de _MAX_ registros en total)",
+      loadingRecords = "Cargando...",
+      processing  = "Procesando...",
+      search      = "Buscar:",
+      zeroRecords = "No se encontraron resultados",
+      paginate    = list(
+        first = "Primero",
+        last = "Último",
+        `next` = "Siguiente",
+        previous = "Anterior"
+      ),
+      aria = list(
+        sortAscending = ": activar para ordenar columna ascendente",
+        sortDescending = ": activar para ordenar columna descendente"
+      )
+    )
+  )
+)
+})
+```
+

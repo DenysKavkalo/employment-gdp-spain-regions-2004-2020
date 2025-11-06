@@ -1,0 +1,1825 @@
+---
+title: "Análisis del empleo y PIB por Comunidades Autónomas en España entre 2004 y 2020"
+author: "Denys Kavkalo Gumeniuk"
+date: "`r format(Sys.Date(), '%d/%m/%Y')`"
+output: html_document
+mathjax: default
+css: styles.css
+---
+
+[**Cuadro de mandos**](http://10.22.143.222:3838/sample-apps/a2527/TrabajoDashboard.Rmd)
+
+<div style="text-align: center;">
+  <img src="imagen.png" alt="Descripción de la imagen" style="width: 100%; max-width: 800px; height: auto; margin: 20px auto;" />
+</div>
+
+## Situación actual del tema relacionado con el proyecto
+
+En el contexto de las economías regionales españolas, los indicadores laborales y económicos como la tasa de actividad, la tasa de paro, la tasa de empleo, el PIB per cápita y la distribución del empleo por sectores económicos son herramientas esenciales para evaluar el desarrollo y las desigualdades territoriales. Desde 2004 hasta 2020, el mercado laboral español ha atravesado transformaciones profundas, influido por la crisis financiera de 2008 y el impacto económico de la pandemia de COVID-19.
+
+Estas dinámicas han afectado de forma desigual a las comunidades autónomas, evidenciando brechas estructurales en productividad, especialización sectorial y generación de empleo. En la actualidad, el análisis territorial basado en datos abiertos y técnicas de visualización interactiva se ha convertido en un elemento clave para la toma de decisiones informadas en políticas públicas y planificación económica regional. Esto refuerza la necesidad de herramientas que integren y comparen indicadores socioeconómicos de forma accesible, visual y actualizada.
+
+## Motivación
+
+La motivación principal de este proyecto es la necesidad de un análisis integral que combine indicadores económicos y laborales para comprender las dinámicas regionales y su evolución entre 2004 y 2020. Como se ha comentado anteriormente, este periodo está marcado por transformaciones en el mercado por lo que, es de gran interés observar cómo evolucionan las economías regionales del territorio español a lo largo del tiempo.
+
+Por tanto, este enfoque de visualizar los datos temporales con herramientas interactivas puede contribuir a:
+
+- Mejorar la toma de decisiones basadas en evidencia por parte de instituciones públicas y privadas.
+- Identificar patrones y relaciones entre empleo y PIB que podrían pasar desapercibidos con métodos convencionales.
+
+## Objetivos del proyecto
+
+**Objetivo general**  
+Analizar la evolución y relación entre los principales indicadores económicos y laborales de las comunidades autónomas españolas entre 2004 y 2020, mediante el uso de técnicas interactivas de visualización y análisis de datos.
+
+**Objetivos específicos**
+
+- Explorar la correlación entre tasa de actividad, desempleo, empleo y PIB per cápita.
+
+- Desarrollar un cuadro de mando interactivo que permita comparar regiones y años de forma dinámica.
+
+- Interpretar desigualdades territoriales y apoyar la toma de decisiones en políticas económicas y laborales.
+
+## Aportaciones  
+
+Este proyecto aporta valor en los ámbitos socioeconómico y técnico, contribuyendo al análisis territorial y a la mejora de la toma de decisiones sobre empleo y desarrollo regional en España.
+
+### Aportaciones socioeconómicas  
+
+1. **Reducción de desigualdades regionales**  
+   El análisis conjunto de tasas de actividad, paro, empleo y PIB per cápita permite identificar desequilibrios territoriales y orientar políticas públicas hacia las zonas más vulnerables.  
+
+2. **Impulso al desarrollo sostenible**  
+   El estudio de la estructura productiva regional ayuda a promover la diversificación económica y la creación de empleo estable, apoyando estrategias de crecimiento más equilibrado y resiliente.  
+
+3. **Mejora de la planificación pública**  
+   La integración de datos laborales y económicos favorece políticas basadas en evidencia, con una asignación más eficiente de recursos y una visión territorial más precisa.  
+
+### Aportaciones técnicas  
+
+1. **Visualización interactiva y accesible**  
+   El uso de herramientas como `ggplot2`, `plotly` y `shiny` permite una interpretación intuitiva de los datos, facilitando la comunicación de resultados a distintos públicos.  
+
+2. **Procesamiento eficiente de datos**  
+   La automatización de tareas de limpieza, integración y análisis mejora la reproducibilidad y reduce los tiempos de ejecución, favoreciendo la actualización continua del cuadro de mando.  
+
+
+
+## Fuentes de los datos utilizados y análisis de su fiabilidad
+
+Los datos trabajados proceden del [**INE**](https://ine.es/) (Instituto Nacional de Estadística) y de [**SimpleMaps**](https://simplemaps.com/).
+
+El INE es un organismo público autónomo adscrito al Ministerio de Asuntos Económicos y Transformación Digital, lo que garantiza que sus datos y métodos cumplen con los estándares nacionales e internacionales. Además, sigue estándares estadísticos internacionales establecidos por organismos como la Organización de las Naciones Unidas (ONU), la Organización para la Cooperación y el Desarrollo Económicos (OCDE) y la Oficina Estadística de la Unión Europea (Eurostat).
+
+SimpleMaps es una plataforma confiable para obtener datos geográficos como archivos GeoJSON y Shapefiles. Proporciona mapas simplificados que preservan los detalles esenciales, utiliza la proyección estándar WGS84 y ofrece archivos con licencia Creative Commons Attribution 4.0, lo que permite su uso gratuito y flexible.
+
+Aunque es útil para mapas coropléticos y aplicaciones web por su rapidez y simplicidad, su reconocimiento como fuente oficial por instituciones específicas no está detallado. Es más adecuado para proyectos no oficiales o educativos.
+
+## Análisis exploratorio inicial de los datos
+
+[**Relación de provincias por comunidades autónomas y sus códigos**](https://ine.es/daco/daco42/codmun/cod_ccaa_provincia.htm): tabla que contiene los nombres de provincias y comunidades con sus respectivos códigos asociados.
+
+[**Tasa de actividad**](https://www.ine.es/jaxi/Tabla.htm?tpx=66305): proporción de la población que está activa en el mercado laboral en las distintas provincias españolas entre 2004T1 y 2020T4 (datos trimestrales).
+
+[**Tasa de paro de la población**](https://www.ine.es/jaxi/Tabla.htm?tpx=66305): porcentaje de la población que está desempleada en las distintas provincias españolas entre 2004T1 y 2020T4 (datos trimestrales).
+
+[**Tasa de empleo de la población**](https://www.ine.es/jaxi/Tabla.htm?tpx=66305): proporción de la población que tiene un empleo en las distintas provincias españolas entre 2004T1 y 2020T4 (datos trimestrales).
+
+[**PIB per cápita**](https://www.ine.es/jaxi/Tabla.htm?tpx=67307): valor total de los bienes y servicios producidos (en euros) en las distintas comunidades autónomas y provincias españolas dividido entre el número de habitantes de las correspondientes comunidades y provincias entre 2004 y 2020 (datos anuales).
+
+[**Ocupados por sectores económicos**](https://www.ine.es/jaxiT3/Tabla.htm?t=66043): total de personas (unidades expresadas en miles de personas) que se encuentran ocupadas divididas por cuatro sectores económicos (agricultura, construcción, industria y servicios) en las distintas comunidades autónomas españolas desde 2011 hasta 2020 (datos anuales). También se emplearon datos trimestrales de los ocupados en esos sectores desde el 2008 hasta el 2020, pero por [**provincias**](https://www.ine.es/jaxiT3/Tabla.htm?t=65354).
+
+[**Mapa SIG (Sistema de Información Geográfica) de España**](https://simplemaps.com/gis/country/es#admin1): datos geoespaciales de España que delimitan tanto las comunidades autónomas como las provincias del país.
+
+## Identificación de los requisitos de procesado de los datos y combinación de tablas
+
+Para el tratamiento de los datos se integraron distintas fuentes en formatos CSV, Excel y GeoJSON, asegurando la coherencia de estructuras y formatos. Se aplicaron procesos de limpieza para eliminar registros incompletos, corregir inconsistencias en nombres y transformar valores textuales o numéricos a un formato estándar. Por ejemplo, se eliminaron prefijos numéricos en los nombres de provincias y se unificaron los formatos de miles y decimales para evitar errores en los cálculos. También se revisaron los códigos territoriales para mantener una correspondencia precisa entre comunidades autónomas y provincias.
+
+Se normalizaron las denominaciones administrativas, eliminando duplicidades y unificando variantes en los nombres de las regiones. Por ejemplo, se estandarizaron denominaciones como “Castilla-La Mancha” y “Castilla - La Mancha” para evitar registros duplicados. Posteriormente, se generaron tablas con claves limpias que permitieron integrar correctamente los distintos conjuntos de datos. Las series temporales se estructuraron mediante la extracción y tipificación de los años, lo que facilitó su alineación y posterior agrupación por territorio y periodo.
+
+Durante el procesamiento, se verificó la integridad de los conjuntos y se filtraron los periodos correspondientes al rango temporal de análisis. Finalmente, se consolidaron los distintos marcos de información en estructuras tabulares unificadas, que sirvieron como base para las distintas secciones del cuadro de mandos: mapas coropléticos, evolución de ocupados, mapas de calor, análisis de atributos y comparación entre PIB y tasas laborales.
+
+## Elaboración de un cuadro de mandos 
+
+El cuadro de mandos integra múltiples módulos de análisis económico y laboral interactivos a nivel regional y provincial, cubriendo el periodo 2004–2020. Cada sección combina visualizaciones y tablas dinámicas que se actualizan automáticamente según los filtros y variables seleccionadas por el usuario.
+
+- **Mapa coroplético interactivo**: permite explorar distintos indicadores socioeconómicos (PIB per cápita y ocupados por sectores) a nivel autonómico o provincial. El usuario selecciona el nivel geográfico, la variable y el año. El mapa se colorea según una escala cuantílica y se acompaña de una tabla ordenada con los valores correspondientes.
+
+- **Evolución del empleo**: analiza la estructura sectorial y su cambio en el tiempo. Se presentan un gráfico de anillo con la distribución porcentual de los ocupados por sectores y un gráfico de líneas con la evolución temporal.
+
+- **Mapa de calor de tasas laborales**: visualiza las tasas de actividad, empleo y paro a nivel provincial por comunidad y periodo, permitiendo identificar patrones espacio-temporales y diferencias internas.
+
+- **Análisis de atributos**: incluye una matriz de correlación entre todas las variables y un análisis de componentes principales que resume la información en dimensiones reducidas, mostrando tanto la varianza explicada como la agrupación de provincias.
+
+- **Comparación entre PIB y tasas laborales**: estudia la relación entre renta y mercado laboral mediante regresión lineal simple. Permite aplicar transformaciones (logarítmica, raíz cuadrada, Box-Cox), recalcula los parámetros al vuelo y muestra los resultados en un gráfico de dispersión y una tabla asociada.
+
+## Análisis exploratorio detallado de los datos
+
+El análisis exploratorio de los datos se centró en la selección y aplicación de herramientas que mejor se adaptaran a los objetivos del proyecto. Se utilizaron técnicas de visualización dinámica para explorar y presentar los datos de manera clara, permitiendo identificar patrones y tendencias clave. Estas herramientas fueron elegidas por su capacidad para extraer insights relevantes y facilitar la toma de decisiones basadas en datos.
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = FALSE)
+if (!require(DT)) install.packages('DT')
+library(DT)
+
+if (!require(RColorBrewer)) install.packages('RColorBrewer')
+library(RColorBrewer)
+
+if (!require(MASS)) install.packages('MASS')
+library(MASS)
+
+if (!require(dplyr)) install.packages('dplyr')
+library(dplyr)
+
+if (!require(data.table)) install.packages('data.table')
+library(data.table)
+
+if (!require(fable)) install.packages('fable')
+library(fable)
+
+if (!require(fabletools)) install.packages('fabletools')
+library(fabletools)
+
+if (!require(feasts)) install.packages('feasts')
+library(feasts)
+
+if (!require(flexdashboard)) install.packages('flexdashboard')
+library(flexdashboard)
+
+if (!require(forcats)) install.packages('forcats')
+library(forcats)
+
+if (!require(forecast)) install.packages('forecast')
+library(forecast)
+
+if (!require(geojsonio)) install.packages('geojsonio')
+library(geojsonio)
+
+if (!require(ggplot2)) install.packages('ggplot2')
+library(ggplot2)
+
+if (!require(ggrepel)) install.packages('ggrepel')
+library(ggrepel)
+
+if (!require(grid)) install.packages('grid')
+library(grid)
+
+if (!require(gridExtra)) install.packages('gridExtra')
+library(gridExtra)
+
+if (!require(highcharter)) install.packages('highcharter')
+library(highcharter)
+
+if (!require(htmltools)) install.packages('htmltools')
+library(htmltools)
+
+if (!require(janitor)) install.packages('janitor')
+library(janitor)
+
+if (!require(kableExtra)) install.packages('kableExtra')
+library(kableExtra)
+
+if (!require(leaflet)) install.packages('leaflet')
+library(leaflet)
+
+if (!require(lubridate)) install.packages('lubridate')
+library(lubridate)
+
+if (!require(patchwork)) install.packages('patchwork')
+library(patchwork)
+
+if (!require(plotly)) install.packages('plotly')
+library(plotly)
+
+if (!require(readr)) install.packages('readr')
+library(readr)
+
+if (!require(readxl)) install.packages('readxl')
+library(readxl)
+
+if (!require(scales)) install.packages('scales')
+library(scales)
+
+if (!require(shiny)) install.packages('shiny')
+library(shiny)
+
+if (!require(stringr)) install.packages('stringr')
+library(stringr)
+
+if (!require(tibble)) install.packages('tibble')
+library(tibble)
+
+if (!require(tidyr)) install.packages('tidyr')
+library(tidyr)
+
+if (!require(tsibble)) install.packages('tsibble')
+library(tsibble)
+
+if (!require(wordcloud)) install.packages('wordcloud')
+library(wordcloud)
+
+if (!require(stringi)) install.packages('stringi')
+library(stringi)
+
+if (!require(viridis)) install.packages('viridis')
+library(viridis)
+
+
+# Resolver conflictos de dplyr
+library(conflicted)
+conflict_prefer("filter",   "dplyr")
+conflict_prefer("select",   "dplyr")
+conflict_prefer("lag",      "dplyr")
+conflict_prefer("rename",   "dplyr")
+conflict_prefer("summarise","dplyr")
+conflict_prefer("summarize","dplyr")  # alias
+conflict_prefer("arrange",  "dplyr")
+
+
+options(warn = -1) 
+
+```
+
+
+```{r, include=FALSE}
+ccaa_provincia <- suppressMessages(read_excel("CCAA_PROVINCIA.xlsx"))
+pib_por_habitante <- suppressMessages(read_excel("PIB por habitante.xlsx", skip = 7))
+ocupados_data <- read.csv("ocupados_sector_ccaa.csv", sep = ";", fileEncoding = "ISO-8859-1")
+tres_tasas_provincias <- read.csv("tasas_provincias.csv", sep=";")
+```
+
+```{r, include=FALSE}
+tres_tasas_provincias <- tres_tasas_provincias %>%
+  filter(Periodo >= "2004T1" & Periodo <= "2023T3")
+
+# Crear tibbles para Tasa de Actividad, Empleo y Paro
+tasa_actividad <- subset(tres_tasas_provincias, Tasas == "Tasa de actividad")
+tasa_empleo <- subset(tres_tasas_provincias, Tasas == "Tasa de empleo de la población")
+tasa_paro <- subset(tres_tasas_provincias, Tasas == "Tasa de paro de la población")
+
+tasa_actividad_total <- tasa_actividad %>% filter(Sexo == "Ambos sexos")
+
+tasa_empleo_total <- tasa_empleo %>% filter(Sexo == "Ambos sexos")
+
+tasa_paro_total <- tasa_paro %>% filter(Sexo == "Ambos sexos")
+
+tasa_actividad_total <- tasa_actividad_total %>% select(-Sexo, -Total.Nacional, -Tasas)
+
+tasa_empleo_total <- tasa_empleo_total %>% select(-Sexo, -Total.Nacional, -Tasas)
+
+tasa_paro_total <- tasa_paro_total %>% select(-Sexo, -Total.Nacional, -Tasas)
+
+```
+
+```{r, include=FALSE}
+ccaa_provincia <- ccaa_provincia %>%
+  drop_na()
+
+pib_por_habitante <- pib_por_habitante %>%
+  drop_na()
+colnames(pib_por_habitante)[1] <- "Region"
+
+```
+
+```{r, include=FALSE}
+ccaa_provincia$CODAUTO <- as.numeric(ccaa_provincia$CODAUTO)
+ccaa_provincia$CPRO <- as.numeric(ccaa_provincia$CPRO)
+
+ccaa_provincia$CODAUTO <- sprintf("%02d", ccaa_provincia$CODAUTO)
+ccaa_provincia$CPRO <- sprintf("%02d", ccaa_provincia$CPRO)
+
+ccaa_provincia$CODAUTO_Comunidad <- paste(as.character(ccaa_provincia$CODAUTO), as.character(ccaa_provincia$`Comunidad Autónoma`), sep = " ")
+ccaa_provincia$CPRO_Provincia <- paste(as.character(ccaa_provincia$CPRO), as.character(ccaa_provincia$Provincia), sep = " ")
+
+ccaa_provincia <- ccaa_provincia %>% select(-CODAUTO, -`Comunidad Autónoma`, -CPRO, -Provincia)
+
+ccaa_provincia <- ccaa_provincia %>%
+  mutate(CODAUTO_Comunidad = str_replace(CODAUTO_Comunidad, "08 Castilla-La Mancha", "08 Castilla - La Mancha"))
+```
+
+```{r, include=FALSE}
+pib_comunidades <- pib_por_habitante %>%
+  filter(Region %in% ccaa_provincia$CODAUTO_Comunidad)
+```
+
+### Análisis del PIB per cápita y ocupados
+
+A continuación, se presenta la comparación del PIB per cápita por comunidad autónoma en los años 2004 y 2020, junto con la variación porcentual y absoluta entre ambos periodos, mediante una gráfica de barras ordenada según el valor medio del PIB per cápita entre ambos años.
+
+<h4 style="text-align:center;">PIB per cápita 2004 y 2020 por Comunidad Autónoma</h4>
+
+
+```{r, echo=FALSE, warning=FALSE, message=FALSE, out.width="100%"}
+pib_long <- pib_comunidades %>%
+  dplyr::select(Region, `2004`, `2020`) %>%
+  dplyr::mutate(ccaa = substr(Region, 4, nchar(Region))) %>%
+  tidyr::pivot_longer(c(`2004`,`2020`),
+                      names_to = "Año", values_to = "PIB") %>%
+  dplyr::mutate(
+    Año = factor(Año, levels = c("2004","2020")),
+    text = paste0("Comunidad: ", ccaa,
+                  "<br>Año: ", Año,
+                  "<br>PIB per cápita: ",
+                  scales::comma(PIB, big.mark=".", decimal.mark=","))
+  )
+
+labels_df <- pib_comunidades %>%
+  dplyr::select(Region, `2004`, `2020`) %>%
+  dplyr::mutate(
+    ccaa = substr(Region, 4, nchar(Region)),
+    variacion_abs = `2020` - `2004`,
+    pct_change = (`2020` - `2004`) / `2004`,
+    max_pib = pmax(`2004`, `2020`),
+    label_text = paste0(
+      "Comunidad: ", ccaa,
+      "<br>Variación %: ", scales::percent(pct_change, accuracy = 0.1, decimal.mark=","),
+      "<br>Variación: ", scales::comma(variacion_abs, big.mark=".", decimal.mark=",")
+    )
+  ) %>%
+  dplyr::select(ccaa, pct_change, max_pib, label_text)
+
+lim_y <- max(labels_df$max_pib, na.rm = TRUE) * 1.25
+
+gg <- ggplot(pib_long, aes(x = reorder(ccaa, PIB), y = PIB, fill = Año, text = text)) +
+  geom_bar(stat = "identity",
+           position = position_dodge2(width = 0.8, reverse = TRUE),
+           width = 0.7) +
+  geom_text(data = labels_df,
+            aes(x = ccaa, y = max_pib,
+                label = scales::percent(pct_change, accuracy = 0.1, decimal.mark=","),
+                text = label_text),
+            inherit.aes = FALSE,
+            nudge_y = 2000, size = 3.5, fontface = "bold") +
+  scale_fill_manual(name = "Año",
+                    values = c("2004" = "#CFD8DC", "2020" = "#90CAF9"),
+                    breaks = c("2004","2020")) +
+  labs(title = NULL,
+       x = "Comunidad Autónoma", y = "PIB per cápita (euros)") +
+  coord_flip() +
+  expand_limits(y = lim_y) +
+  theme_minimal() +
+  theme(legend.position = "top")
+
+plotly::ggplotly(gg, tooltip = "text")
+
+```
+
+El PIB per cápita medio de España aumentó entre 2004 y 2020, aunque de forma desigual entre comunidades. Las mayores variaciones relativas se registraron en Extremadura (+35,6 %), Galicia (+33,1 %) y Castilla y León (+24,6 %), mientras que Baleares (−5,7 %) y Canarias (−8,2 %) fueron las únicas regiones con retrocesos.
+
+En términos absolutos, el crecimiento se concentró en las regiones de mayor renta: Madrid (+5.893 €), País Vasco (+5.798 €) y Cataluña (+3.807 €). En contraste, los incrementos más modestos se observan en Melilla (+577 €) y Andalucía (+2.054 €).
+
+```{r global, include=FALSE}
+
+pdf(file = NULL)
+
+select <- dplyr::select; mutate <- dplyr::mutate; filter <- dplyr::filter
+group_by <- dplyr::group_by; summarise <- dplyr::summarise
+selectInput <- shiny::selectInput; geojson_read <- geojsonio::geojson_read
+
+need_files <- c(
+  "es.json","provincias.json","ocupados_sector_ccaa.csv","ocupados_sector_provincias.csv",
+  "PIB por habitante.xlsx","pib.csv","tasas_provincias.csv","CCAA_PROVINCIA.xlsx"
+)
+missing <- need_files[!file.exists(need_files)]
+if(length(missing)>0) stop("Faltan archivos: ", paste(missing, collapse=", "))
+```
+
+```{r, include=FALSE}
+# ===== Funciones auxiliares =====
+norm_txt <- function(x){
+  x <- as.character(x); x[is.na(x)] <- ""
+  x <- iconv(x, to = "ASCII//TRANSLIT")
+  x <- tolower(x)
+  x <- gsub("[^a-z0-9]+", " ", x)
+  x <- stringr::str_squish(x)
+  x
+}
+years_for_safe <- function(df, by_cols = c("variable")){
+  tmp <- df %>% mutate(periodo_int = suppressWarnings(as.integer(periodo))) %>% filter(!is.na(periodo_int))
+  if(nrow(tmp)==0) return(tibble(!!by_cols[1] := character(), min_year=integer(), max_year=integer()))
+  tmp %>% group_by(across(all_of(by_cols))) %>% summarise(min_year=min(periodo_int), max_year=max(periodo_int), .groups="drop")
+}
+seq_years <- function(min_year, max_year){
+  if(length(min_year)!=1 || length(max_year)!=1 || is.na(min_year) || is.na(max_year)) return(integer())
+  if(max_year < min_year) return(integer())
+  seq.int(min_year, max_year)
+}
+```
+
+```{r, include=FALSE}
+# Datos base y preparación de años
+ccaa_provincia <- read_excel("CCAA_PROVINCIA.xlsx") %>% tidyr::drop_na()
+ocupados_data  <- read.csv("ocupados_sector_ccaa.csv", sep = ";", fileEncoding = "ISO-8859-1")
+
+ccaa_provincia <- ccaa_provincia %>%
+  mutate(
+    CODAUTO = sprintf("%02d", as.numeric(CODAUTO)),
+    CPRO = sprintf("%02d", as.numeric(CPRO)),
+    CODAUTO_Comunidad = paste(CODAUTO, `Comunidad Autónoma`, sep = " "),
+    CPRO_Provincia = paste(CPRO, Provincia, sep = " ")
+  ) %>%
+  dplyr::select(-CODAUTO, -`Comunidad Autónoma`, -CPRO, -Provincia)
+
+ocupados_por_sexo <- function(data, sexo){ data %>% filter(Sexo == sexo) %>% select(-Sexo) }
+ocupados_ambos_sexos <- ocupados_por_sexo(ocupados_data, "Ambos sexos")
+
+convertir_a_numerico <- function(valor){
+  valor <- gsub("\\.", "", valor); valor <- gsub(",", ".", valor); as.numeric(valor)
+}
+ocupados_ambos_sexos <- ocupados_ambos_sexos %>% mutate(Total = sapply(Total, convertir_a_numerico))
+
+ccaa_provincia <- ccaa_provincia %>%
+  mutate(
+    cod_ccaa = substr(CODAUTO_Comunidad, 1, 2),
+    ccaa     = substr(CODAUTO_Comunidad, 4, nchar(CODAUTO_Comunidad)),
+    cod_prov = substr(CPRO_Provincia, 1, 2),
+    prov     = substr(CPRO_Provincia, 4, nchar(CPRO_Provincia))
+  ) %>%
+  select(-CODAUTO_Comunidad, -CPRO_Provincia) %>%
+  mutate(ccaa = ifelse(ccaa == "Castilla-La Mancha", "Castilla - La Mancha", ccaa))
+
+ocupados_ambos_sexos <- ocupados_ambos_sexos %>%
+  mutate(
+    cod_ccaa = substr(Comunidades.y.Ciudades.Autónomas, 1, 2),
+    ccaa     = substr(Comunidades.y.Ciudades.Autónomas, 4, nchar(Comunidades.y.Ciudades.Autónomas))
+  ) %>%
+  select(-Comunidades.y.Ciudades.Autónomas)
+
+# Años para selectores dependientes
+ocupados_ambos_sexos <- ocupados_ambos_sexos %>% mutate(Anio = as.integer(substr(Periodo, 1, 4)))
+years_occ  <- sort(unique(ocupados_ambos_sexos$Anio))
+
+# ===== GeoJSON CCAA y PROVINCIAS =====
+geoj    <- geojson_read("es.json", what = "sp")
+geoj_ti <- as_tibble(geoj)
+if(!"id" %in% names(geoj_ti)){
+  geoj_ti$id <- rownames(geoj@data)
+}
+
+geoj_prov <- geojson_read("provincias.json", what = "sp")
+geoj_prov_ti <- as_tibble(geoj_prov)
+if(!"id" %in% names(geoj_prov_ti)){
+  geoj_prov_ti$id <- rownames(geoj_prov@data)
+}
+# detectar columna nombre
+prov_name_col <- intersect(c("name","NAME","provincia","Provincia","prov_name"), names(geoj_prov_ti))[1]
+if(is.na(prov_name_col) || length(prov_name_col)==0) {
+  prov_name_col <- setdiff(names(geoj_prov_ti), "id")[1]
+}
+geoj_prov_ti <- geoj_prov_ti %>%
+  transmute(id = id,
+            prov_label = as.character(.data[[prov_name_col]]),
+            prov_norm = norm_txt(prov_label))
+
+df_pib <- read.csv("pib.csv", sep=";", dec=",", fileEncoding="ISO-8859-1", stringsAsFactors=FALSE)
+df_pib$Total <- as.numeric(gsub("\\.", "", df_pib$Total))
+
+pib_por_habitante <- read.csv("pib.csv", sep=";", dec=",", fileEncoding="ISO-8859-1", stringsAsFactors=FALSE) %>%
+  select(-Total.Nacional, -Indicador..últimos.datos.) %>%
+  mutate(
+    Comunidades.y.Ciudades.Autónomas = str_trim(substr(Comunidades.y.Ciudades.Autónomas, 4, nchar(Comunidades.y.Ciudades.Autónomas))),
+    Provincias = str_trim(substr(Provincias, 4, nchar(Provincias)))
+  )
+pib_por_habitante$Total <- as.numeric(gsub("\\.", "", df_pib$Total))
+
+pib_ccaa <- pib_por_habitante %>%
+  filter(Comunidades.y.Ciudades.Autónomas != "" & Provincias == "") %>%
+  mutate(ccaa = str_trim(tolower(iconv(Comunidades.y.Ciudades.Autónomas, to = "ASCII//TRANSLIT")))) %>%
+  select(ccaa, periodo = Periodo, total = Total)
+
+codigos_geo <- c(
+  "Andalucía"="ESAN","Aragón"="ESAR","Asturias, Principado de"="ESAS","Balears, Illes"="ESIB",
+  "Canarias"="ESCN","Cantabria"="ESCB","Castilla y León"="ESCL","Castilla-La Mancha"="ESCM",
+  "Cataluña"="ESCT","Comunitat Valenciana"="ESVC","Extremadura"="ESEX","Galicia"="ESGA",
+  "Madrid, Comunidad de"="ESMD","Murcia, Región de"="ESMC","Navarra, Comunidad Foral de"="ESNC",
+  "País Vasco"="ESPV","Rioja, La"="ESRI","Ceuta"="ESCE","Melilla"="ESML"
+)
+
+alias_id <- c(
+  "Castilla - La Mancha"="ESCM",
+  "Castilla-La Mancha"="ESCM",
+  "Comunidad Valenciana"="ESVC",
+  "Comunitat Valenciana"="ESVC",
+  "Illes Balears"="ESIB",
+  "Islas Baleares"="ESIB",
+  "País Vasco"="ESPV",
+  "Pais Vasco"="ESPV",
+  "Comunidad de Madrid"="ESMD",
+  "Madrid, Comunidad de"="ESMD",
+  "Región de Murcia"="ESMC",
+  "Murcia, Región de"="ESMC",
+  "Principado de Asturias"="ESAS",
+  "Asturias, Principado de"="ESAS",
+  "La Rioja"="ESRI",
+  "Rioja, La"="ESRI"
+)
+alias_id <- c(alias_id, codigos_geo)
+
+ccaa_ref <- readxl::read_excel("CCAA_PROVINCIA.xlsx", sheet = "CCAA_PROVINCIA") %>%
+  dplyr::distinct(`Comunidad Autónoma`) %>%
+  dplyr::mutate(id = unname(codigos_geo[`Comunidad Autónoma`])) %>%
+  dplyr::transmute(id, ccaa_label = `Comunidad Autónoma`)
+
+codigos_geo_normalizados <- codigos_geo %>% setNames(tolower(iconv(names(codigos_geo), to = "ASCII//TRANSLIT")))
+pib_ccaa <- pib_ccaa %>% mutate(cod_geo = codigos_geo_normalizados[ccaa]) %>%
+  mutate(cod_geo = ifelse(ccaa == "castilla - la mancha", "ESCM", cod_geo))
+
+join <- dplyr::left_join(geoj_ti, pib_ccaa, by = c("id" = "cod_geo")) %>%
+  dplyr::left_join(ccaa_ref, by = "id") %>%
+  dplyr::mutate(ccaa_label = dplyr::coalesce(ccaa_label, ccaa))
+
+# ===== Provincias: referencia nombre↔CCAA desde Excel =====
+tmp <- read_excel("CCAA_PROVINCIA.xlsx")
+nm  <- names(tmp)
+col_com <- grep("(?i)comunid|ccaa", nm, value = TRUE)[1]
+col_pro <- grep("(?i)^provincia$|^prov$", nm, value = TRUE)[1]
+mapeo_ccaa <- tmp %>%
+  transmute(
+    comunidad = .data[[col_com]],
+    provincia = .data[[col_pro]]
+  ) %>%
+  mutate(
+    comunidad = str_trim(as.character(comunidad)),
+    provincia = str_trim(sub("^[0-9]+[[:space:]]+", "", as.character(provincia)))
+  ) %>%
+  distinct(provincia, .keep_all = TRUE) %>%
+  mutate(prov_norm = norm_txt(provincia))
+
+# Emparejar provincias.json con provincias del Excel
+prov_ref <- geoj_prov_ti %>%
+  left_join(mapeo_ccaa, by = c("prov_norm" = "prov_norm")) %>%
+  transmute(id, prov_label, Provincia = provincia, `Comunidad Autónoma` = comunidad)
+# Fallback: búsqueda por tokens si no hay match exacto del nombre normalizado
+prov_norm_lookup <- geoj_prov_ti %>% dplyr::select(id, prov_label, prov_norm)
+# Diccionario de alias provincia -> id del GeoJSON
+alias_prov_id <- c(
+  "a coruna"="ESC","coruna a"="ESC","la coruna"="ESC",
+  "ourense"="ESOR","orense"="ESOR",
+  "alava"="ESVI","araba"="ESVI","araba alava"="ESVI",
+  "lleida"="ESL","lerida"="ESL",
+  "girona"="ESGI","gerona"="ESGI",
+  "castello"="ESCS","castello de la plana"="ESCS","castellon"="ESCS","castellon de la plana"="ESCS",
+  "valencia"="ESV","valencia valencia"="ESV","valencia/valencia"="ESV",
+  "alicante"="ESA","alacant"="ESA",
+  "illes balears"="ESPM","islas baleares"="ESPM","baleares"="ESPM",
+  "las palmas"="ESGC","palmas las"="ESGC",
+
+  "alicante"="ESA","alacant"="ESA","alicante alacant"="ESA",
+  "castello"="ESCS","castello de la plana"="ESCS","castellon"="ESCS","castellon de la plana"="ESCS",
+  "illes balears"="ESPM","islas baleares"="ESPM","baleares"="ESPM","balears"="ESPM",
+
+  "la rioja"="ESLO","rioja la"="ESLO",
+  "vizcaya"="ESBI","guipuzcoa"="ESSS",
+  "castellon castello"="ESCS",
+  "balears illes"="ESPM",
+  "castello castellon"="ESCS"
+)
+
+match_id_by_token <- function(prov_norm_vec){
+  sapply(prov_norm_vec, function(x){
+    if(is.na(x) || x=="") return(NA_character_)
+    idx <- which(grepl(x, prov_norm_lookup$prov_norm, fixed = TRUE))
+    if(length(idx)>0) prov_norm_lookup$id[idx[1]] else NA_character_
+  })
+}
+
+
+# ===== Dataset unificado para CCAA (PIB pc + Ocupados por sector) =====
+pib_long <- join %>%
+  transmute(id, ccaa_label, periodo = as.character(periodo), variable = "PIB per cápita", valor = total)
+
+occ_ccaa_year <- ocupados_ambos_sexos %>%
+  group_by(ccaa, Anio, Sector.económico) %>%
+  summarise(total = sum(Total, na.rm = TRUE), .groups = "drop") %>%
+  rename(periodo = Anio) %>%
+  mutate(periodo = as.character(periodo),
+         variable = paste0("Ocupados - ", Sector.económico)) %>%
+  mutate(id = unname(alias_id[ccaa])) %>%
+  left_join(ccaa_ref, by = "id") %>%
+  transmute(id, ccaa_label, periodo, variable, valor = total) %>%
+  filter(!is.na(id))
+
+map_long_ccaa <- bind_rows(pib_long, occ_ccaa_year)
+
+# ===== Provincias: PIB pc y Ocupados por sector (agregado anual) =====
+# tabla_final ya contiene PIB per cápita por provincia y año
+tabla_final <- tibble(provincia=character(), anio=integer())
+suppressWarnings({
+  tasas_r <- readr::read_delim("tasas_provincias.csv", delim=";", locale=locale(decimal_mark=","),
+                      col_types=cols(.default=col_character()), trim_ws=TRUE, show_col_types=FALSE)
+  names(tasas_r)[1:6] <- c("sexo","ambito","provincia","tasa","periodo","valor")
+  tasas_anual_r <- tasas_r %>%
+    filter(sexo=="Ambos sexos") %>%
+    mutate(anio=as.integer(str_sub(periodo,1,4)),
+           valor=parse_number(gsub("\\.", "", valor), locale=locale(decimal_mark=","))) %>%
+    group_by(provincia, anio, tasa) %>% summarise(valor=mean(valor, na.rm=TRUE), .groups="drop") %>%
+    pivot_wider(names_from=tasa, values_from=valor) %>%
+    rename(
+      tasa_actividad = `Tasa de actividad`,
+      tasa_empleo    = `Tasa de empleo de la población`,
+      tasa_paro      = `Tasa de paro de la población`
+    )
+  for(v in c("tasa_actividad","tasa_empleo","tasa_paro")){
+    if(max(tasas_anual_r[[v]], na.rm=TRUE) > 100) tasas_anual_r[[v]] <- tasas_anual_r[[v]]/100
+  }
+  pib_raw_r <- read_excel("PIB por habitante.xlsx", col_names = FALSE)
+  years_r   <- suppressWarnings(as.integer(as.vector(pib_raw_r[8, -1])))
+  pib_dat_r <- pib_raw_r[-(1:8), 1:(length(years_r)+1)]
+  names(pib_dat_r) <- c("provincia", years_r)
+  pib_long_r <- pib_dat_r %>%
+    filter(!is.na(provincia), !str_detect(provincia, "Total Nacional")) %>%
+    pivot_longer(-provincia, names_to="anio", values_to="pib_per_capita") %>%
+    mutate(anio=as.integer(anio), pib_per_capita=as.numeric(pib_per_capita))
+
+  tabla_final <- inner_join(tasas_anual_r, pib_long_r, by=c("provincia","anio")) %>%
+    filter(anio>=2004, anio<=2020) %>%
+    select(provincia, anio, tasa_paro, tasa_empleo, tasa_actividad, pib_per_capita) %>%
+    arrange(provincia, anio) %>%
+    rename(
+      Provincia        = provincia,
+      Año              = anio,
+      `Tasa de paro`   = tasa_paro,
+      `Tasa de empleo` = tasa_empleo,
+      `Tasa de actividad` = tasa_actividad,
+      `PIB per cápita` = pib_per_capita
+    ) %>%
+    mutate(
+      Provincia           = str_trim(sub("^[0-9]+[[:space:]]+", "", Provincia)),
+      `Tasa de paro`      = round(`Tasa de paro`, 2),
+      `Tasa de empleo`    = round(`Tasa de empleo`, 2),
+      `Tasa de actividad` = round(`Tasa de actividad`, 2)
+    )
+})
+
+# PIB pc provincial
+pib_prov_long <- tabla_final %>%
+  mutate(Provincia_norm = norm_txt(Provincia)) %>%
+  left_join(prov_ref %>% transmute(id, Provincia, Provincia_norm = norm_txt(Provincia), prov_label), by = "Provincia_norm") %>%
+  mutate(id = dplyr::coalesce(id, alias_prov_id[Provincia_norm], match_id_by_token(Provincia_norm))) %>%
+  left_join(prov_norm_lookup, by = "id") %>%
+  transmute(id, ccaa_label = dplyr::coalesce(prov_label.x, prov_label.y), periodo = as.character(Año), variable = "PIB per cápita", valor = `PIB per cápita`) %>%
+  filter(!is.na(id), !is.na(valor))
+
+# Ocupados por sector provincial
+occ_prov_raw <- read.csv("ocupados_sector_provincias.csv", sep = ";")
+occ_prov_year <- occ_prov_raw %>%
+  filter(!grepl("Melilla|Ceuta|Total Nacional", Provincias),
+         Sector.económico != "Total") %>%
+  mutate(
+    Provincia = stringr::str_trim(stringr::str_sub(Provincias, 4)),
+    Anio = as.integer(substr(Periodo, 1, 4)),
+    Total = as.numeric(gsub("\\.", "", gsub(",", ".", Total)))
+  ) %>%
+  group_by(Provincia, Anio, Sector.económico) %>%
+  summarise(total = sum(Total, na.rm = TRUE), .groups = "drop") %>%
+  mutate(Provincia_norm = norm_txt(Provincia)) %>%
+  left_join(prov_ref %>% transmute(id, Provincia, Provincia_norm = norm_txt(Provincia), prov_label), by = "Provincia_norm") %>%
+  mutate(id = dplyr::coalesce(id, alias_prov_id[Provincia_norm], match_id_by_token(Provincia_norm))) %>%
+  left_join(prov_norm_lookup, by = "id") %>%
+  transmute(
+    id,
+    ccaa_label = dplyr::coalesce(prov_label.x, prov_label.y),
+    periodo = as.character(Anio),
+    variable = paste0("Ocupados - ", Sector.económico),
+    valor = total
+  ) %>%
+  filter(!is.na(id))
+
+map_long_prov <- bind_rows(pib_prov_long, occ_prov_year)
+
+# ===== Unificado por nivel =====
+map_long_all <- bind_rows(
+  map_long_ccaa %>% mutate(nivel = "Comunidad autónoma"),
+  map_long_prov %>% mutate(nivel = "Provincias")
+)
+
+years_by_var_nivel <- years_for_safe(map_long_all, by_cols = c("nivel","variable"))
+years_for_nivel <- function(nivel, var){
+  # Robust: calcula años desde fuentes base si el unificado no tiene filas
+  # Comunidad autónoma
+  if (nivel == "Comunidad autónoma") {
+    if (identical(var, "PIB per cápita")) {
+      y <- suppressWarnings(as.integer(unique(pib_ccaa$periodo)))
+      y <- sort(y[!is.na(y)]); return(y)
+    } else {
+      # Ocupados por sector en CCAA
+      y <- sort(unique(ocupados_ambos_sexos$Anio)); return(y)
+    }
+  }
+  # Provincias
+  if (nivel == "Provincias") {
+    if (identical(var, "PIB per cápita")) {
+      y <- sort(unique(as.integer(tabla_final$Año))); return(y)
+    } else {
+      y <- sort(unique(as.integer(occ_prov_year$periodo))); return(y)
+    }
+  }
+  integer()
+}
+```
+
+
+Seguidamente, se observa la diferencia en el PIB per cápita entre ambos años, representada de forma geoespacial en estos dos mapas coropléticos.
+
+<h4 style="text-align:center;">Mapa de PIB per cápita por comunidades (2004)</h4>
+
+```{r, echo=FALSE, message=FALSE, warning=FALSE, out.width="100%"}
+
+
+# Selección correcta a nivel CCAA, 2004, PIB pc
+sel <- map_long_all %>%
+  filter(nivel == "Comunidad autónoma",
+         periodo == "2004",
+         variable == "PIB per cápita") %>%
+  select(id, label = ccaa_label, valor)
+
+# Geo CCAA y unión por id
+geotib <- geoj_ti %>% mutate(id = as.character(id))
+geoobj <- geoj
+name_fallback <- if ("name" %in% names(geotib)) geotib$name else as.character(geotib$id)
+
+geoj_vals <- geotib %>% left_join(sel, by = "id")
+
+# Paleta y etiquetas
+pal <- colorQuantile("YlOrRd", geoj_vals$valor, n = 9, na.color = "transparent")
+nom <- ifelse(is.na(geoj_vals$label), name_fallback, geoj_vals$label)
+etiquetas <- paste0("<strong>", nom, "</strong><br>PIB per cápita: ",
+                    prettyNum(round(geoj_vals$valor, 0), big.mark = ".")) %>%
+  lapply(HTML)
+
+# Mapa
+leaflet(geoobj) %>%
+  setView(lng = -6, lat = 38, zoom = 5) %>%
+  addPolygons(
+    fillColor = ~pal(geoj_vals$valor),
+    weight = 1, opacity = 1, color = "white", dashArray = "3", fillOpacity = 0.7,
+    highlightOptions = highlightOptions(weight = 2, color = rgb(0.2,0.2,0.2), dashArray = "", fillOpacity = 0.7, bringToFront = TRUE),
+    label = etiquetas
+  ) %>%
+  addLegend("bottomleft", pal = pal, values = geoj_vals$valor,
+            title = "PIB per cápita",
+            labFormat = function(type, cuts, p) {
+              n <- length(cuts); x <- (cuts[-n] + cuts[-1]) / 2
+              x <- prettyNum(round(x, 0), big.mark = "."); as.character(x)
+            },
+            opacity = 1
+  ) %>%
+  htmlwidgets::onRender("function(el,x){el.style.height='75vh';}")
+
+```
+
+<h4 style="text-align:center;">Mapa de PIB per cápita por comunidades (2020)</h4>
+
+
+```{r, echo=FALSE, message=FALSE, warning=FALSE, out.width="100%"}
+
+# Selección correcta a nivel CCAA, 2004, PIB pc
+sel <- map_long_all %>%
+  filter(nivel == "Comunidad autónoma",
+         periodo == "2020",
+         variable == "PIB per cápita") %>%
+  select(id, label = ccaa_label, valor)
+
+
+# Geo CCAA y unión por id
+geotib <- geoj_ti %>% mutate(id = as.character(id))
+geoobj <- geoj
+name_fallback <- if ("name" %in% names(geotib)) geotib$name else as.character(geotib$id)
+
+geoj_vals <- geotib %>% left_join(sel, by = "id")
+
+# Paleta y etiquetas
+pal <- colorQuantile("YlOrRd", geoj_vals$valor, n = 9, na.color = "transparent")
+nom <- ifelse(is.na(geoj_vals$label), name_fallback, geoj_vals$label)
+etiquetas <- paste0("<strong>", nom, "</strong><br>PIB per cápita: ",
+                    prettyNum(round(geoj_vals$valor, 0), big.mark = ".")) %>%
+  lapply(HTML)
+
+# Mapa
+leaflet(geoobj) %>%
+  setView(lng = -6, lat = 38, zoom = 5) %>%
+  addPolygons(
+    fillColor = ~pal(geoj_vals$valor),
+    weight = 1, opacity = 1, color = "white", dashArray = "3", fillOpacity = 0.7,
+    highlightOptions = highlightOptions(weight = 2, color = rgb(0.2,0.2,0.2), dashArray = "", fillOpacity = 0.7, bringToFront = TRUE),
+    label = etiquetas
+  ) %>%
+  addLegend("bottomleft", pal = pal, values = geoj_vals$valor,
+            title = "PIB per cápita",
+            labFormat = function(type, cuts, p) {
+              n <- length(cuts); x <- (cuts[-n] + cuts[-1]) / 2
+              x <- prettyNum(round(x, 0), big.mark = "."); as.character(x)
+            },
+            opacity = 1
+  ) %>%
+  htmlwidgets::onRender("function(el,x){el.style.height='75vh';}")
+
+```
+En el primer mapa, correspondiente a 2004, destaca la clara predominancia económica de la capital y de las comunidades del noreste de la península junto a Baleares, mientras que las regiones del sur presentan un menor nivel de desarrollo.
+
+En el segundo mapa, correspondiente a 2020, se aprecia que gran parte de las comunidades del noreste y del noroeste destacan económicamente, mientras que el sur de la península, en comparación con el resto, no logra consolidarse como una zona de fuerte desarrollo.
+
+A continuación se presenta la distribución del empleo por sectores en toda España (2011 a 2020) para identificar el sector más relevante. Los porcentajes se calcularon como cuotas sobre el total acumulado del periodo.
+
+<h4 style="text-align:center;">Gráfico de donut de la distribución del empleo por sectores en toda España (2011-2020)</h4>
+
+
+```{r, out.width="100%"}
+options(highcharter.lang = list(thousandsSep = ".", decimalPoint = ","))
+
+# Carga
+ocup <- read_delim(
+  "ocupados_sector_ccaa.csv",
+  delim = ";",
+  locale = locale(encoding = "ISO-8859-1", decimal_mark = ",", grouping_mark = "."),
+  show_col_types = FALSE
+)
+
+# Alinear nombre de columna al Rmd
+if ("Sector económico" %in% names(ocup))
+  names(ocup)[names(ocup) == "Sector económico"] <- "Sector.económico"
+
+# Donut: fija paleta y la deja disponible para la serie
+df <- ocup %>%
+  mutate(Anio = as.integer(substr(Periodo, 1, 4))) %>%
+  filter(Sexo == "Ambos sexos", Anio >= 2011, Anio <= 2020) %>%
+  group_by(`Sector.económico`) %>%
+  summarise(total = sum(Total, na.rm = TRUE), .groups = "drop") %>%
+  mutate(pct = 100 * total / sum(total)) %>%
+  arrange(desc(pct))
+
+sectores <- unique(df$`Sector.económico`)
+n <- length(sectores)
+pal_vec <- if (n <= 8) brewer.pal(max(3, n), "Set2")[seq_len(n)] else colorRampPalette(brewer.pal(8, "Set2"))(n)
+names(pal_vec) <- sectores
+.occ_palette <- pal_vec
+
+hchart(df, "pie", hcaes(name = `Sector.económico`, y = pct)) %>%
+  hc_plotOptions(pie = list(innerSize = "55%", dataLabels = list(enabled = TRUE, format = "{point.name}: {point.y:.1f}%"), showInLegend = TRUE)) %>%
+  hc_tooltip(pointFormat = "<b>{point.name}</b><br>Porcentaje: {point.y:.1f}%") %>%
+  hc_colors(unname(.occ_palette))
+
+```
+
+
+El resultado evidencia que entre 2011 y 2020 en España ha predominado el empleo en el sector servicios, mientras que la agricultura ha tenido el menor peso. Con esto en mente, volvamos al mapa coroplético para analizar el número de ocupados en servicios entre 2011 y 2020 por provincias.
+
+<h4 style="text-align:center;">Mapa de ocupados en servicios (miles de personas) por provincias (2011)</h4>
+
+```{r, message=FALSE, warning=FALSE, out.width="100%"}
+
+# 1) Datos 2011 (Servicios)
+occ_raw <- read.csv("ocupados_sector_provincias.csv", sep = ";", stringsAsFactors = FALSE)
+
+occ_2020 <- occ_raw %>%
+  filter(Sector.económico == "Servicios") %>%
+  mutate(
+    Provincia_raw = str_trim(str_sub(Provincias, 4)),
+    Provincia_raw = sub("\\s*/.*$", "", Provincia_raw),  # elimina nombres dobles (Castellón/Castelló)
+    Anio          = as.integer(substr(Periodo, 1, 4)),
+    Total         = as.numeric(gsub("\\.", "", gsub(",", ".", Total)))
+  ) %>%
+  filter(Anio == 2011) %>%
+  group_by(Provincia_raw) %>%
+  summarise(valor = mean(Total, na.rm = TRUE) / 10, .groups = "drop")
+
+# 2) Normalización robusta de nombres
+norm_key <- function(x){
+  x <- iconv(x, to = "ASCII//TRANSLIT"); x <- tolower(x)
+  x <- gsub("[^a-z0-9]+"," ", x); x <- str_squish(x)
+  x <- sub("^palmas las$", "las palmas", x)
+  x <- sub("^rioja la$",  "la rioja",  x)
+  dplyr::recode(x,
+    "balears illes"="baleares", "illes balears"="baleares",
+    "islas baleares"="baleares", "balears"="baleares",
+    "castellon castello"="castellon", "castello"="castellon",
+    "castello de la plana"="castellon", "castellon de la plana"="castellon",
+    "a coruna"="la coruna", "coruna a"="la coruna",
+    "ourense"="orense", "girona"="gerona", "lleida"="lerida",
+    "bizkaia"="vizcaya", "gipuzkoa"="guipuzcoa",
+    "alicante alacant"="alicante", "valencia valencia"="valencia",
+    "araba alava"="alava", "araba"="alava",
+    "tenerife"="santa cruz de tenerife",
+    .default = x
+  )
+}
+
+occ_2020 <- occ_2020 %>% mutate(prov_key = norm_key(Provincia_raw))
+
+# 3) GeoJSON y unión
+geoj_prov <- geojsonio::geojson_read("provincias.json", what = "sp")
+geotib <- as_tibble(geoj_prov)
+if(!"id" %in% names(geotib)) geotib$id <- rownames(geoj_prov@data)
+nm <- intersect(c("name","NAME","provincia","Provincia","prov_name"), names(geotib))
+name_col <- if(length(nm)) nm[1] else setdiff(names(geotib), "id")[1]
+geotib <- geotib %>%
+  transmute(id = as.character(id),
+            prov_label = as.character(.data[[name_col]]),
+            prov_key = norm_key(.data[[name_col]]))
+
+val2020 <- geotib %>%
+  left_join(occ_2020 %>% select(prov_key, valor), by = "prov_key")
+
+# 4) Paleta y mapa
+vals <- val2020$valor
+cuts <- unique(quantile(vals, probs = seq(0,1,length.out=10), na.rm=TRUE))
+pal  <- colorBin("YlOrRd", domain = vals, bins = cuts, na.color = "transparent")
+
+leaflet(geoj_prov) %>%
+  setView(lng = -6, lat = 38, zoom = 5) %>%
+  addPolygons(
+    fillColor = ~pal(val2020$valor),
+    weight = 1, opacity = 1, color = "white", dashArray = "3", fillOpacity = 0.7,
+    highlightOptions = highlightOptions(weight = 2, color = rgb(0.2,0.2,0.2),
+                                        dashArray = "", fillOpacity = 0.7, bringToFront = TRUE),
+    label = {
+      lab <- paste0("<strong>", val2020$prov_label, "</strong><br>",
+                    "Ocupados (servicios, miles): ",
+                    prettyNum(round(val2020$valor, 1), big.mark = "."))
+      lapply(lab, HTML)
+    }
+  ) %>%
+  addLegend("bottomleft", pal = pal, values = vals,
+            title = "Ocupados servicios", opacity = 1) %>%
+  htmlwidgets::onRender("function(el,x){el.style.height='70vh';}")
+
+```
+
+<h4 style="text-align:center;">Mapa de ocupados en servicios (miles de personas) por provincias (2020)</h4>
+
+
+```{r, message=FALSE, warning=FALSE, out.width="100%"}
+
+
+# 1) Datos 2020 (Servicios)
+occ_raw <- read.csv("ocupados_sector_provincias.csv", sep = ";", stringsAsFactors = FALSE)
+
+occ_2020 <- occ_raw %>%
+  filter(Sector.económico == "Servicios") %>%
+  mutate(
+    Provincia_raw = str_trim(str_sub(Provincias, 4)),
+    Provincia_raw = sub("\\s*/.*$", "", Provincia_raw),  # elimina nombres dobles (Castellón/Castelló)
+    Anio          = as.integer(substr(Periodo, 1, 4)),
+    Total         = as.numeric(gsub("\\.", "", gsub(",", ".", Total)))
+  ) %>%
+  filter(Anio == 2020) %>%
+  group_by(Provincia_raw) %>%
+  summarise(valor = mean(Total, na.rm = TRUE) / 10, .groups = "drop")
+
+# 2) Normalización robusta de nombres
+norm_key <- function(x){
+  x <- iconv(x, to = "ASCII//TRANSLIT"); x <- tolower(x)
+  x <- gsub("[^a-z0-9]+"," ", x); x <- str_squish(x)
+  x <- sub("^palmas las$", "las palmas", x)
+  x <- sub("^rioja la$",  "la rioja",  x)
+  dplyr::recode(x,
+    "balears illes"="baleares", "illes balears"="baleares",
+    "islas baleares"="baleares", "balears"="baleares",
+    "castellon castello"="castellon", "castello"="castellon",
+    "castello de la plana"="castellon", "castellon de la plana"="castellon",
+    "a coruna"="la coruna", "coruna a"="la coruna",
+    "ourense"="orense", "girona"="gerona", "lleida"="lerida",
+    "bizkaia"="vizcaya", "gipuzkoa"="guipuzcoa",
+    "alicante alacant"="alicante", "valencia valencia"="valencia",
+    "araba alava"="alava", "araba"="alava",
+    "tenerife"="santa cruz de tenerife",
+    .default = x
+  )
+}
+
+occ_2020 <- occ_2020 %>% mutate(prov_key = norm_key(Provincia_raw))
+
+# 3) GeoJSON y unión
+geoj_prov <- geojsonio::geojson_read("provincias.json", what = "sp")
+geotib <- as_tibble(geoj_prov)
+if(!"id" %in% names(geotib)) geotib$id <- rownames(geoj_prov@data)
+nm <- intersect(c("name","NAME","provincia","Provincia","prov_name"), names(geotib))
+name_col <- if(length(nm)) nm[1] else setdiff(names(geotib), "id")[1]
+geotib <- geotib %>%
+  transmute(id = as.character(id),
+            prov_label = as.character(.data[[name_col]]),
+            prov_key = norm_key(.data[[name_col]]))
+
+val2020 <- geotib %>%
+  left_join(occ_2020 %>% select(prov_key, valor), by = "prov_key")
+
+# 4) Paleta y mapa
+vals <- val2020$valor
+cuts <- unique(quantile(vals, probs = seq(0,1,length.out=10), na.rm=TRUE))
+pal  <- colorBin("YlOrRd", domain = vals, bins = cuts, na.color = "transparent")
+
+leaflet(geoj_prov) %>%
+  setView(lng = -6, lat = 38, zoom = 5) %>%
+  addPolygons(
+    fillColor = ~pal(val2020$valor),
+    weight = 1, opacity = 1, color = "white", dashArray = "3", fillOpacity = 0.7,
+    highlightOptions = highlightOptions(weight = 2, color = rgb(0.2,0.2,0.2),
+                                        dashArray = "", fillOpacity = 0.7, bringToFront = TRUE),
+    label = {
+      lab <- paste0("<strong>", val2020$prov_label, "</strong><br>",
+                    "Ocupados (servicios, miles): ",
+                    prettyNum(round(val2020$valor, 1), big.mark = "."))
+      lapply(lab, HTML)
+    }
+  ) %>%
+  addLegend("bottomleft", pal = pal, values = vals,
+            title = "Ocupados servicios", opacity = 1) %>%
+  htmlwidgets::onRender("function(el,x){el.style.height='70vh';}")
+
+```
+
+El empleo en el sector servicios crece en el periodo, con +681.000 ocupados a escala nacional. El impulso se concentra en Madrid y Barcelona por su tamaño demográfico, y alcanza también a Baleares; en contraste, Pontevedra y Granada registran descensos notables, superiores a 50.000 ocupados. Entre las provincias con más de 50.000 ocupados en 2011, lidera el crecimiento relativo Guadalajara (+54,2%), seguida de Baleares (+42,9%) y Cuenca (+42,9%); los retrocesos más intensos corresponden a Jaén (−27,3%), Valladolid (−24,0%) y Granada (−23,4%). Por territorio, los mayores aumentos en términos absolutos se dan en Madrid (+153.000), Barcelona (+127.000), Comunitat Valenciana (+162.000) y Baleares (+129.000).
+
+Al agregar el número de ocupados de los cuatro sectores para el total nacional, se obtiene la siguiente serie temporal de 2011 a 2020.
+
+<h4 style="text-align:center;">Serie temporal de ocupados por sector en España (2011-2020)</h4>
+
+```{r, out.width="100%"}
+# Serie temporal: reutiliza la misma paleta
+datos_es <- ocup %>%
+  mutate(Anio = as.integer(substr(Periodo, 1, 4))) %>%
+  filter(Sexo == "Ambos sexos", Anio >= 2011, Anio <= 2020) %>%
+  group_by(`Sector.económico`, Anio) %>%
+  summarise(ocupados = sum(Total, na.rm = TRUE), .groups = "drop") %>%
+  mutate(`Sector.económico` = factor(`Sector.económico`, levels = names(.occ_palette))) %>%
+  arrange(`Sector.económico`, Anio)
+
+hchart(datos_es, "line", hcaes(x = Anio, y = ocupados, group = `Sector.económico`)) %>%
+  hc_colors(unname(.occ_palette)) %>%
+  hc_xAxis(min = 2011, max = 2020, tickInterval = 1, title = list(text = "Año")) %>%
+  hc_yAxis(title = list(text = "Ocupados (en miles de personas)"), labels = list(format = "{value:,.0f}")) %>%
+  hc_tooltip(pointFormat = "{series.name}: <b>{point.y:,.0f}</b>") 
+```
+
+Observando la gráfica, se aprecia el predominio del sector servicios frente a los otros tres; además, es el que más ha crecido en términos absolutos (+831.000) entre 2011 y 2020. Como vimos anteriormente, la industria, la construcción y la agricultura representan un 24,5% del total de ocupados por sectores durante este periodo; en términos absolutos, la industria solo creció en torno a 93.000 empleados, la agricultura en 10.000 y la construcción ha descendido en 159.000.
+
+El sector servicios es el que más ha fluctuado en términos absolutos a lo largo del periodo, mientras que la agricultura se ha mantenido más estable. También es interesante destacar que la gráfica presenta un valle en torno a 2013 en todos los sectores, con una recuperación más clara en 2019, a excepción de la agricultura, que alcanzó su máximo en 2017. Asimismo, es notorio que 2020 supuso un declive para la mayoría de sectores, influido por la pandemia probablemente.
+
+Hasta ahora, al analizar las comunidades autónomas, destacan tres casos de interés: Baleares, Canarias y Galicia. En el caso de Baleares, el PIB per cápita muestra una caída entre 2004 y 2020, pese al notable crecimiento del empleo en el sector servicios. En Canarias, el objetivo es comprobar si la evolución del empleo en servicios sigue una tendencia similar a la del PIB per cápita. Finalmente, en Galicia interesa observar si la mejora relativa del PIB per cápita puede explicarse por el crecimiento del sector industrial y la estabilidad del empleo en servicios, considerando que, en este último, la provincia de Pontevedra registró una disminución de más de 50.000 empleos.
+
+A continuación, mostramos las series temporales para las tres comunidades.
+
+<h4 style="text-align:center;">Serie temporal de ocupados por sector en Baleares (2011-2020)</h4>
+
+```{r, out.width="100%"}
+if (!exists("ocup")) {
+  ocup <- read_delim("ocupados_sector_ccaa.csv", delim = ";",
+                     locale = locale(encoding = "ISO-8859-1", decimal_mark = ",", grouping_mark = "."),
+                     show_col_types = FALSE)
+}
+
+# Paleta fija
+if (!exists(".occ_palette")) {
+  .occ_palette <- c("Agricultura"="#66C2A5","Industria"="#FC8D62","Construcción"="#8DA0CB","Servicios"="#E78AC3")
+}
+options(highcharter.lang = list(thousandsSep = ".", decimalPoint = ","))
+
+datos_bal <- ocup %>%
+  filter(Sexo == "Ambos sexos",
+         grepl("balear|balears", `Comunidades y Ciudades Autónomas`, ignore.case = TRUE),
+         dplyr::between(Periodo, 2011, 2020)) %>%
+  group_by(`Sector.económico`, Anio = as.integer(Periodo)) %>%
+  summarise(ocupados = sum(Total, na.rm = TRUE), .groups = "drop") %>%
+  mutate(`Sector.económico` = factor(`Sector.económico`, levels = names(.occ_palette))) %>%
+  arrange(`Sector.económico`, Anio)
+
+hchart(datos_bal, "line", hcaes(x = Anio, y = ocupados, group = `Sector.económico`)) %>%
+  hc_colors(unname(.occ_palette)) %>%
+  hc_xAxis(min = 2011, max = 2020, tickInterval = 1, title = list(text = "Año")) %>%
+  hc_yAxis(title = list(text = "Ocupados (en miles de personas)"), labels = list(format = "{value:,.0f}")) %>%
+  hc_tooltip(pointFormat = "{series.name}: <b>{point.y:,.0f}</b>")
+
+```
+
+<h4 style="text-align:center;">Serie temporal de ocupados por sector en Canarias (2011-2020)</h4>
+
+```{r, out.width="100%"}
+if (!exists(".occ_palette")) {
+  .occ_palette <- c("Agricultura"="#66C2A5","Industria"="#FC8D62","Construcción"="#8DA0CB","Servicios"="#E78AC3")
+}
+options(highcharter.lang = list(thousandsSep = ".", decimalPoint = ","))
+
+datos_can <- ocup %>%
+  filter(Sexo == "Ambos sexos",
+         grepl("canarias", `Comunidades y Ciudades Autónomas`, ignore.case = TRUE),
+         dplyr::between(Periodo, 2011, 2020)) %>%
+  group_by(`Sector.económico`, Anio = as.integer(Periodo)) %>%
+  summarise(ocupados = sum(Total, na.rm = TRUE), .groups = "drop") %>%
+  mutate(`Sector.económico` = factor(`Sector.económico`, levels = names(.occ_palette))) %>%
+  arrange(`Sector.económico`, Anio)
+
+hchart(datos_can, "line", hcaes(x = Anio, y = ocupados, group = `Sector.económico`)) %>%
+  hc_colors(unname(.occ_palette)) %>%
+  hc_xAxis(min = 2011, max = 2020, tickInterval = 1, title = list(text = "Año")) %>%
+  hc_yAxis(title = list(text = "Ocupados (en miles de personas)"), labels = list(format = "{value:,.0f}")) %>%
+  hc_tooltip(pointFormat = "{series.name}: <b>{point.y:,.0f}</b>")
+
+```
+
+<h4 style="text-align:center;">Serie temporal de ocupados por sector en Galicia (2011-2020)</h4>
+
+```{r, out.width="100%"}
+if (!exists(".occ_palette")) {
+  .occ_palette <- c("Agricultura"="#66C2A5","Industria"="#FC8D62","Construcción"="#8DA0CB","Servicios"="#E78AC3")
+}
+options(highcharter.lang = list(thousandsSep = ".", decimalPoint = ","))
+
+datos_gal <- ocup %>%
+  filter(Sexo == "Ambos sexos",
+         grepl("galicia", `Comunidades y Ciudades Autónomas`, ignore.case = TRUE),
+         dplyr::between(Periodo, 2011, 2020)) %>%
+  group_by(`Sector.económico`, Anio = as.integer(Periodo)) %>%
+  summarise(ocupados = sum(Total, na.rm = TRUE), .groups = "drop") %>%
+  mutate(`Sector.económico` = factor(`Sector.económico`, levels = names(.occ_palette))) %>%
+  arrange(`Sector.económico`, Anio)
+
+hchart(datos_gal, "line", hcaes(x = Anio, y = ocupados, group = `Sector.económico`)) %>%
+  hc_colors(unname(.occ_palette)) %>%
+  hc_xAxis(min = 2011, max = 2020, tickInterval = 1, title = list(text = "Año")) %>%
+  hc_yAxis(title = list(text = "Ocupados (en miles de personas)"), labels = list(format = "{value:,.0f}")) %>%
+  hc_tooltip(pointFormat = "{series.name}: <b>{point.y:,.0f}</b>")
+
+```
+
+Al contrastar los datos, se observan resultados diferenciados. En Baleares, el empleo en servicios crece de 378,2 mil a 430,4 mil (+13,8%), con un pico en 2019 (464,6 mil), mientras el PIB per cápita disminuye entre 2004 y 2020. Esto confirma la hipótesis inicial: el aumento del empleo no se traduce en un mayor PIB per cápita, lo que apunta a una menor productividad media o a un peso creciente de empleos temporales ligados al turismo.
+
+En Canarias, el empleo en servicios también sube, de 657,3 mil a 732,2 mil (+11,4%), alcanzando un máximo en 2019 (791,0 mil) antes del retroceso de 2020. Sin embargo, el PIB per cápita no sigue esta tendencia, por lo que tampoco se cumple la relación esperada entre ambas variables. Su caso resulta ser similar al de Baleares, hay una expansión laboral en servicios sin gran acompañamiento en el PIB.
+
+En Galicia, la dinámica es distinta. El empleo en servicios se mantiene casi estable (738,1 mil a 747,7 mil, +1,3%), mientras la industria aumenta de 176,4 mil a 182,4 mil (+3,4%) y la construcción y la agricultura caen (−16,2 mil y −14,4 mil, respectivamente). Aun así, el PIB per cápita mejora, lo que valida un poco la hipótesis: el crecimiento relativo puede explicarse por un aumento de la productividad y el mayor peso industrial. Aunque Pontevedra pierde más de 50.000 empleos en servicios, el conjunto regional mantiene cierto equilibrio, por lo que se compensan los sectores.
+
+Cabe mencionar que, en los tres casos, los sectores con menor número de ocupados —agricultura, industria y construcción— muestran comportamientos consistentes con las tendencias estructurales nacionales.
+
+
+### Análisis del paro en las comunidades con más provincias
+
+Ahora pasamos a profundizar en la evolución del desempleo, y analizamos las comunidades autónomas con mayor número de provincias: Andalucía (8), Castilla y León (9) y Castilla-La Mancha (5). El resto de comunidades tienen entre una y cuatro provincias. Este enfoque permite observar con más detalle las diferencias internas y la evolución del paro en contextos territoriales amplios y heterogéneos.
+
+A continuación, se presentan los tres mapas de calor correspondientes a estas comunidades.
+
+```{r, out.width="100%"}
+# Datos para mapa de calor de "Tasa de paro" (2004–2020) en tres CCAA
+heat_df <- tabla_final %>%
+  dplyr::left_join(mapeo_ccaa %>% dplyr::select(comunidad, provincia),
+                   by = c("Provincia" = "provincia")) %>%
+  dplyr::rename(`Comunidad Autónoma` = comunidad) %>%
+  dplyr::filter(`Comunidad Autónoma` %in% c("Castilla y León", "Andalucía", "Castilla-La Mancha"),
+                dplyr::between(Año, 2004, 2020)) %>%
+  dplyr::transmute(
+    `Comunidad Autónoma`,
+    Provincia = forcats::fct_reorder(Provincia, `Tasa de paro`, .fun = mean, .na_rm = TRUE),
+    Año = as.integer(Año),
+    valor = as.numeric(`Tasa de paro`)
+  ) %>%
+  dplyr::arrange(`Comunidad Autónoma`, Provincia, Año)
+
+```
+
+<h4 style="text-align:center;">Mapa de calor: tasa de paro por provincia (Castilla y León, 2004–2020)</h4>
+
+```{r, out.width="100%"}
+# Castilla y León — interactivo con escala común y paleta del dashboard
+
+lims <- range(heat_df$valor, na.rm = TRUE)
+
+p_cyl <- ggplot(
+  dplyr::filter(heat_df, `Comunidad Autónoma` == "Castilla y León"),
+  aes(
+    x = Año, y = Provincia, fill = valor,
+    text = paste0("Año: ", Año,
+                  "<br>Provincia: ", Provincia,
+                  "<br>Tasa: ", sprintf("%.1f%%", valor))
+  )
+) +
+  geom_tile() +
+  viridis::scale_fill_viridis(name = "Tasa de paro (%)", option = "C", direction = -1, limits = lims) +
+  labs(x = NULL, y = NULL, title = NULL) +
+  theme_minimal(base_size = 11) +
+  theme(panel.grid = element_blank(), axis.text.y = element_text(size = 8))
+
+ggplotly(p_cyl, tooltip = "text")
+
+```
+
+<h4 style="text-align:center;">Mapa de calor: tasa de paro por provincia (Andalucía, 2004–2020)</h4>
+
+```{r, out.width="100%"}
+# Andalucía — interactivo con escala común y paleta del dashboard
+
+lims <- range(heat_df$valor, na.rm = TRUE)
+
+p_and <- ggplot(
+  dplyr::filter(heat_df, `Comunidad Autónoma` == "Andalucía"),
+  aes(
+    x = Año, y = Provincia, fill = valor,
+    text = paste0("Año: ", Año,
+                  "<br>Provincia: ", Provincia,
+                  "<br>Tasa: ", sprintf("%.1f%%", valor))
+  )
+) +
+  geom_tile() +
+  viridis::scale_fill_viridis(name = "Tasa de paro (%)", option = "C", direction = -1, limits = lims) +
+  labs(x = NULL, y = NULL, title = NULL) +
+  theme_minimal(base_size = 11) +
+  theme(panel.grid = element_blank(), axis.text.y = element_text(size = 8))
+
+ggplotly(p_and, tooltip = "text")
+
+```
+
+<h4 style="text-align:center;">Mapa de calor: tasa de paro por provincia (Castilla-La Mancha, 2004–2020)</h4>
+
+```{r, out.width="100%"}
+# Castilla-La Mancha — interactivo con escala común y paleta del dashboard
+
+lims <- range(heat_df$valor, na.rm = TRUE)
+
+p_clm <- ggplot(
+  dplyr::filter(heat_df, `Comunidad Autónoma` == "Castilla-La Mancha"),
+  aes(
+    x = Año, y = Provincia, fill = valor,
+    text = paste0("Año: ", Año,
+                  "<br>Provincia: ", Provincia,
+                  "<br>Tasa: ", sprintf("%.1f%%", valor))
+  )
+) +
+  geom_tile() +
+  viridis::scale_fill_viridis(name = "Tasa de paro (%)", option = "C", direction = -1, limits = lims) +
+  labs(x = NULL, y = NULL, title = NULL) +
+  theme_minimal(base_size = 11) +
+  theme(panel.grid = element_blank(), axis.text.y = element_text(size = 8))
+
+ggplotly(p_clm, tooltip = "text")
+
+```
+
+Entre 2004 y 2020, la evolución de la tasa de paro muestra trayectorias similares en Andalucía, Castilla y León y Castilla-La Mancha, con mínimos previos a la crisis de 2008, picos pronunciados en torno a 2013 y una reducción parcial posterior.
+
+Andalucía mantiene los valores más altos en promedio (24,5%) y también el máximo regional (36,5% en 2013). Su tasa desciende hasta 2006 (12,7%), se dispara durante la crisis y, aunque mejora después, en 2020 sigue por encima del nivel de partida (+5,8 puntos).
+
+En Castilla y León, las tasas son mucho menores: media del 13,9%, con un mínimo del 6,9% en 2007 y un máximo del 21,7% en 2013. La región repite el patrón cíclico pero con una amplitud más moderada. El cierre de 2020 (11,9%) queda solo ligeramente por encima de 2004 (+2,1 puntos), lo que indica una recuperación más estable y menor persistencia del desempleo.
+
+Castilla-La Mancha presenta una evolución intermedia en niveles pero más intensa en variación. La tasa pasa del 9,2% en 2004 al 17,1% en 2020 (+7,9 puntos), con una media del 18,1%. El pico también se da en 2013 (29%), tras mínimos de 7,3% en 2007. Es la comunidad con mayor deterioro relativo del empleo, casi duplicando su tasa inicial al final del período.
+
+A nivel provincial, el patrón es homogéneo: mínimos en 2006–2007 y máximos entre 2012 y 2014. En Andalucía, todas las provincias aumentan su tasa de paro frente a 2004, con especial intensidad en Almería (+12,1 puntos) y Granada (+10,4). En Castilla y León, solo Salamanca y Valladolid cierran por debajo del valor de 2004, mientras que el resto, como León (+6,1) o Ávila (+4,9), mantienen incrementos moderados. En Castilla-La Mancha, todas las provincias empeoran su situación, con Albacete, Toledo y Ciudad Real entre las más afectadas.
+
+En conjunto, los datos reflejan el fuerte impacto de la crisis de 2008, la recuperación parcial posterior y la persistencia de un desempleo estructural alto en las regiones del sur y centro de la península.
+
+### Análisis de empleo promedio según grupos de riqueza y predicciones
+
+Seguidamente, se realiza un análisis basado en el PIB per cápita relativo a la media nacional anual. Cada comunidad autónoma se compara con la media nacional de cada año entre 2004 y 2020, obteniendo un ratio anual de riqueza relativa (PIB regional / PIB medio de España).
+
+Con esos ratios, se calcula la mediana por comunidad para medir su posición económica típica sin quedar sesgada por fluctuaciones puntuales. A partir de esa mediana se definen tres grupos de riqueza:
+
+- Alta: ratio ≥ 1,10
+
+- Media: 0,90 ≤ ratio ≤ 1,10
+
+- Baja: ratio < 0,90
+
+La razón de esta clasificación es debido a que:
+
+- El PIB per cápita ya divide por población, no se necesitan datos poblacionales adicionales para comparar niveles entre territorios.
+
+- Usar la mediana del ratio en 2004–2020 aporta robustez ante años atípicos y reduce el efecto de outliers.
+
+**Ejemplo del “ratio mediano” (datos inventados)**
+
+Para cada año \(t\) se calcula
+\[
+r_t=\frac{\mathrm{PIBpc}_{\mathrm{CCAA},t}}{\overline{\mathrm{PIBpc}}_{t}}.
+\]
+
+- 2004: \(20\,000/22\,000=0{,}909\)  
+- 2005: \(21\,500/23\,000=0{,}935\)  
+- 2006: \(22\,000/24\,000=0{,}917\)
+
+Serie 2004–2020 (ratios): \(0{,}909; 0{,}935; 0{,}917; 0{,}92; 0{,}91; 0{,}93; 0{,}94; 0{,}95; 0{,}96; 0{,}97; 0{,}99; 0{,}98; 1{,}00; 0{,}97; 0{,}96; 0{,}95; 0{,}94\).
+
+Ordenando de menor a mayor, el **9.<sup>º</sup>** valor es **0,95**. Ese es el **ratio mediano 2004–2020**.
+
+Por lo que lo clasificaríamos en el grupo de riqueza **media**.
+
+```{r}
+# === Grupos de riqueza (sin población): ratio PIB pc vs media nacional anual, mediana 2004–2020 ===
+grupos_riqueza <- pib_ccaa %>%
+  dplyr::filter(dplyr::between(as.integer(periodo), 2004, 2020)) %>%
+  dplyr::mutate(ccaa_norm = norm_txt(ccaa)) %>%
+  dplyr::group_by(periodo) %>%
+  dplyr::mutate(media_nac = mean(total, na.rm = TRUE)) %>%
+  dplyr::ungroup() %>%
+  dplyr::mutate(ratio = total / media_nac) %>%
+  dplyr::group_by(ccaa_norm) %>%
+  dplyr::summarise(ratio_mediana = median(ratio, na.rm = TRUE), .groups = "drop") %>%
+  dplyr::mutate(Riqueza_Grupo = dplyr::case_when(
+    ratio_mediana < 0.90 ~ "Baja",
+    ratio_mediana <= 1.10 ~ "Media",
+    TRUE ~ "Alta"
+  )) %>%
+  dplyr::select(ccaa_norm, Riqueza_Grupo)
+
+# === Tasa de empleo trimestral por CCAA desde provincias ===
+prov_col <- intersect(c("Provincia","Provincias"), names(tasa_empleo_total))[1]
+
+tasa_ccaa_trim <- tasa_empleo_total %>%
+  dplyr::transmute(
+    Anio = as.integer(substr(Periodo, 1, 4)),
+    Trimestre = as.integer(sub(".*T", "", Periodo)),
+    Provincia_raw = .data[[prov_col]] %>% sub("^\\d+\\s+", "", .) %>% sub("\\s*/.*$", "", .),
+    prov_norm = norm_txt(Provincia_raw),
+    v1 = readr::parse_number(Total, locale = readr::locale(decimal_mark = ",", grouping_mark = ".")),
+    v2 = readr::parse_number(Total, locale = readr::locale(decimal_mark = ".", grouping_mark = ",")),
+    valor = dplyr::coalesce(v1, v2)
+  ) %>%
+  dplyr::select(-v1, -v2) %>%
+  dplyr::filter(!is.na(Anio), dplyr::between(Anio, 2004, 2020), Trimestre %in% 1:4)
+
+# Reescala si llega en base 0–10000
+if (stats::median(tasa_ccaa_trim$valor, na.rm = TRUE) > 100) {
+  tasa_ccaa_trim <- dplyr::mutate(tasa_ccaa_trim, valor = valor/100)
+}
+
+tasa_ccaa_trim <- tasa_ccaa_trim %>%
+  dplyr::group_by(prov_norm, Anio, Trimestre) %>%
+  dplyr::summarise(tasa = mean(valor, na.rm = TRUE), .groups = "drop") %>%
+  dplyr::left_join(
+    ccaa_provincia %>%
+      dplyr::mutate(prov_norm = norm_txt(prov), ccaa_norm = norm_txt(ccaa)) %>%
+      dplyr::distinct(prov_norm, ccaa_norm),
+    by = "prov_norm"
+  ) %>%
+  dplyr::filter(!is.na(ccaa_norm)) %>%
+  dplyr::group_by(ccaa_norm, Anio, Trimestre) %>%
+  dplyr::summarise(tasa_empleo = mean(tasa, na.rm = TRUE), .groups = "drop") %>%
+  dplyr::mutate(Fecha = as.Date(sprintf("%d-%02d-01", Anio, c(1,4,7,10)[Trimestre])))
+
+# === Promedio por grupo de riqueza y trimestre ===
+tasas_promedio_riqueza_trim <- tasa_ccaa_trim %>%
+  dplyr::left_join(grupos_riqueza, by = "ccaa_norm") %>%
+  dplyr::filter(!is.na(Riqueza_Grupo)) %>%
+  dplyr::group_by(Riqueza_Grupo, Fecha) %>%
+  dplyr::summarise(Tasa_empleo_promedio = mean(tasa_empleo, na.rm = TRUE), .groups = "drop") %>%
+  dplyr::arrange(Riqueza_Grupo, Fecha)
+```
+
+Aquí se muestra la tabla con cada comunidad autónoma, su grupo de riqueza y el ratio mediano 2004–2020 (PIB per cápita relativo a la media nacional) que determina dicha clasificación.
+
+```{r}
+# 1) Ratio mediano 2004–2020 por CCAA (ya lo tienes)
+ratio_ccaa <- pib_ccaa %>%
+  dplyr::filter(dplyr::between(as.integer(periodo), 2004, 2020)) %>%
+  dplyr::group_by(periodo) %>%
+  dplyr::mutate(media_nac = mean(total, na.rm = TRUE)) %>%
+  dplyr::ungroup() %>%
+  dplyr::mutate(ccaa_norm = norm_txt(ccaa),
+                ratio = total / media_nac) %>%
+  dplyr::group_by(ccaa_norm) %>%
+  dplyr::summarise(ratio_mediana = median(ratio, na.rm = TRUE), .groups = "drop")
+
+# 2) Tabla ordenada por ratio desc
+tabla_grupos <- grupos_riqueza %>%
+  dplyr::left_join(ratio_ccaa, by = "ccaa_norm") %>%
+  dplyr::left_join(
+    ccaa_provincia %>%
+      dplyr::transmute(ccaa_norm = norm_txt(ccaa), `Comunidad Autónoma` = ccaa) %>%
+      dplyr::distinct(ccaa_norm, .keep_all = TRUE),
+    by = "ccaa_norm"
+  ) %>%
+  dplyr::transmute(
+    `Comunidad Autónoma`,
+    `Grupo de riqueza` = Riqueza_Grupo,
+    `Ratio mediano (2004–2020)` = ratio_mediana
+  ) %>%
+  dplyr::arrange(dplyr::desc(`Ratio mediano (2004–2020)`))
+
+DT::datatable(
+  tabla_grupos %>%
+    dplyr::mutate(`Ratio mediano (2004–2020)` =
+                    scales::number(`Ratio mediano (2004–2020)`, accuracy = 0.001, decimal.mark = ",")),
+  rownames = FALSE,
+  class = "compact stripe hover order-column",
+  options = list(dom = "t", paging = FALSE, searching = FALSE, info = FALSE)
+) %>%
+  DT::formatStyle("Comunidad Autónoma", `text-align` = "left")
+
+```
+
+A continuación, vemos la evolución trimestral de la tasa de empleo promedio por grupo de riqueza en España (2004T1–2020T4).
+
+<h4 style="text-align:center;">Tasa de empleo promedio por grupo de riqueza (trimestral, 2004T1–2020T4)</h4>
+
+```{r, out.width="100%"}
+
+
+# Construir tsibble con orden Alta > Media > Baja
+tsibble_data <- tasas_promedio_riqueza_trim %>%
+  transmute(
+    date = Fecha,
+    promedio_tasa = Tasa_empleo_promedio,
+    location = factor(Riqueza_Grupo, levels = c("Alta","Media","Baja"))
+  ) %>%
+  as_tsibble(index = date, key = location)
+
+# Etiquetas y tooltip ordenado
+q_label <- JS("
+  function () { var d=new Date(this.value),m=d.getUTCMonth()+1,y=d.getUTCFullYear(),q='T'+(Math.floor((m-1)/3)+1); return q+' '+y; }
+")
+q_tooltip <- JS("
+  function () {
+    var d=new Date(this.x),m=d.getUTCMonth()+1,y=d.getUTCFullYear(),q='T'+(Math.floor((m-1)/3)+1),
+        order={'Alta':0,'Media':1,'Baja':2};
+    var s='<b>'+q+' '+y+'</b><br/>', pts=this.points.slice().sort(function(a,b){return order[a.series.name]-order[b.series.name];});
+    pts.forEach(function(p){ s+=p.series.name+': <b>'+Highcharts.numberFormat(p.y,2)+'</b><br/>'; });
+    return s;
+  }
+")
+
+# Plot
+hchart(tsibble_data, "line", hcaes(x = date, y = promedio_tasa, group = location)) %>%
+  hc_xAxis(type = "datetime", title = list(text = "Periodo"), labels = list(formatter = q_label)) %>%
+  hc_yAxis(title = list(text = "Tasa de Empleo Promedio (%)")) %>%
+  hc_tooltip(shared = TRUE, useHTML = TRUE, formatter = q_tooltip) %>%
+  hc_legend(layout = "horizontal", align = "center", verticalAlign = "top")
+
+```
+
+Observando la gráfica, el grupo **alta** muestra los valores estructuralmente más elevados, con un pico en 2007T3 (58,3%) y un valle en 2014T1 (47,6%). La media del periodo se sitúa en 53,1%. Tras la fuerte caída posterior a 2008, se observa una recuperación sostenida entre 2015 y 2019 (media 52,7%), interrumpida por un descenso del 6,6% en 2020.
+
+El grupo **media** presenta un comportamiento más estable, con niveles intermedios y menor volatilidad, entendida como una menor desviación estándar. El máximo se alcanza en 2008T3 (50,7%) y el mínimo en 2013T2 (41,6%), con una media del 45,9%. La recuperación posterior a la crisis es sostenida y relativamente homogénea, aunque el shock de 2020 reduce el empleo un 6,6%, en magnitud similar al grupo Alta.
+
+Por último, el grupo **baja** presenta los niveles de empleo más reducidos y la mayor volatilidad. El máximo se alcanza en 2007T4 (49,7%) y el mínimo en 2013T1 (39,8%), con una media del 44,8%. Aunque la tendencia es negativa en los tres grupos, la recuperación entre 2015 y 2019 en el grupo de menor nivel resulta más débil, y el impacto de 2020 es algo menor (−3,4%).
+
+En conjunto, los tres grupos comparten un mismo patrón cíclico —máximos previos a 2008, mínimos entre 2013 y 2014 y recuperación posterior—, pero difieren en nivel, estabilidad y capacidad de recuperación. Las áreas con mayores tasas de empleo se recuperan mejor tras la crisis, mientras que las de menor nivel muestran más inestabilidad y un repunte más limitado. El año 2020 destaca como un punto anómalo, marcado por una caída abrupta del empleo entre el primer y el segundo trimestre.
+
+A continuación mostramos las predicciones trimestrales 2020T1–2021T4 por grupo de riqueza, estimadas con ARIMA entrenado solo hasta 2019T4 (ya que 2020 lo consideramos un año anómalo), con intervalos de confianza del 80% y 95%.
+
+```{r, out.width="100%"}
+# Serie por grupo trimestral
+serie_grupo <- tasas_promedio_riqueza_trim %>%
+  dplyr::transmute(
+    Riqueza_Grupo,
+    Periodo = tsibble::yearquarter(Fecha),
+    Promedio_Tasa = Tasa_empleo_promedio
+  ) %>%
+  tsibble::as_tsibble(index = Periodo, key = Riqueza_Grupo) %>%
+  tidyr::drop_na(Promedio_Tasa)
+
+# Entrenamiento sin 2020
+train <- serie_grupo %>% dplyr::filter(Periodo < tsibble::yearquarter("2020 Q1"))
+
+horizon <- 8
+riquezas <- c("Alta","Media","Baja")
+graficos <- list()
+
+for (rq in riquezas) {
+  train_rq <- train %>% dplyr::filter(Riqueza_Grupo == rq)
+  if (nrow(train_rq) == 0) next
+
+  fit_rq <- train_rq %>%
+    model(ARIMA(Promedio_Tasa ~ 1, stepwise = FALSE, approx = FALSE))
+
+  fc_rq <- fit_rq %>% forecast(h = horizon)
+
+  # Intervalos de confianza 80% y 95%
+  p <- autoplot(fc_rq, level = c(80, 95)) +
+    autolayer(train_rq, Promedio_Tasa, size = 0.6, alpha = 0.9, colour = "steelblue") +
+    labs(
+      title = paste("Predicción de la tasa de empleo - Grupo de riqueza", rq),
+      x = "Periodo", y = "Tasa de empleo promedio (%)"
+    ) +
+    theme_minimal() +
+    guides(fill = "none")
+
+  graficos[[rq]] <- p
+}
+
+for (g in graficos) print(g)
+
+
+```
+
+A partir del modelo ARIMA estimado hasta el cuarto trimestre de 2019, las proyecciones a ocho trimestres anticipan una continuidad de la recuperación en los grupos Alta y Media, ambos con una tendencia suavemente ascendente, mientras que el grupo Baja muestra una ligera caída en el mismo horizonte. En términos de nivel, Alta se mantiene claramente por encima de Media, y esta a su vez sobre Baja, aunque las bandas de confianza del 95% de Media y Baja se solapan al inicio del periodo, lo que indica cierta incertidumbre en la diferencia entre ambas.
+
+Los intervalos de predicción son amplios en los tres grupos, especialmente en Baja hacia el final del horizonte, reflejando una mayor variabilidad o menor estabilidad del empleo en ese segmento. En Alta y Media, la tendencia positiva supera parte del rango de incertidumbre, lo que sugiere una señal moderadamente sólida de recuperación. En cambio, en Baja, la pendiente es muy pequeña en comparación con la amplitud de los intervalos, por lo que la señal es débil.
+
+En conjunto, el modelo prolonga la dinámica previa a la pandemia: crecimiento sostenido en los grupos con mayor nivel de empleo y estancamiento o leve retroceso en el grupo de menor nivel. Las diferencias entre grupos se concentran en el nivel y la estabilidad, no en cambios pronunciados de tendencia.
+
+### Análisis comparativo del PIB per cápita y las tasas 
+
+Ahora se presentan las relaciones entre el PIB per cápita y las principales tasas laborales (paro, empleo y actividad) en los años 2004 y 2020. El objetivo es observar cómo ha evolucionado el vínculo entre el nivel de renta y la situación del mercado de trabajo provincial, identificando si estas relaciones se han fortalecido o debilitado con el tiempo.
+
+```{r graficos_2004_2020, fig.width=12, fig.height=9, out.width="100%", message=FALSE, warning=FALSE}
+library(dplyr); library(ggplot2); library(patchwork); library(scales)
+
+anios  <- c(2004L, 2020L)
+tasas  <- c("Tasa de paro","Tasa de empleo","Tasa de actividad")
+
+plot_tasa <- function(col_tasa){
+  df <- tabla_final %>%
+    filter(Año %in% anios) %>%
+    select(Provincia, Año, `PIB per cápita`, !!rlang::sym(col_tasa)) %>%
+    rename(tasa = !!rlang::sym(col_tasa)) %>%
+    tidyr::drop_na()
+
+  xlim <- range(df$`PIB per cápita`, na.rm = TRUE)
+  ylim <- range(df$tasa,            na.rm = TRUE)
+
+  make_plot <- function(y){
+    d <- df %>% filter(Año == y)
+    r <- suppressWarnings(cor(d$`PIB per cápita`, d$tasa, use="complete.obs"))
+    ggplot(d, aes(`PIB per cápita`, tasa)) +
+      geom_point(alpha = 0.85) +
+      geom_smooth(method = "lm", se = FALSE) +
+      geom_vline(xintercept = mean(d$`PIB per cápita`, na.rm=TRUE), linetype = "dashed") +
+      geom_hline(yintercept = mean(d$tasa,            na.rm=TRUE), linetype = "dashed") +
+      scale_x_log10(labels = label_number(big.mark=".", decimal.mark=","), limits = xlim) +
+      scale_y_continuous(labels = percent_format(scale = 1, decimal.mark=","), limits = ylim) +
+      labs(title = paste(col_tasa, "-", y),
+           x = "PIB per cápita (log10)",
+           y = col_tasa,
+           subtitle = paste0("r = ", sprintf("%.2f", r))) +
+      theme_minimal(base_size = 11)
+  }
+
+  make_plot(2004) + make_plot(2020)
+}
+
+p1 <- plot_tasa("Tasa de paro")
+p2 <- plot_tasa("Tasa de empleo")
+p3 <- plot_tasa("Tasa de actividad")
+
+(p1 / p2 / p3) + plot_layout(guides = "collect")
+
+```
+
+Observando las gráficas, en 2020 el PIB per cápita sigue siendo un buen indicador para explicar las diferencias en el paro y el empleo, aunque su capacidad para describir la tasa de actividad se ha reducido notablemente respecto a 2004.
+
+En este análisis, el valor r hace referencia al coeficiente de correlación de Pearson, una medida estadística que indica la fuerza y dirección de la relación entre dos variables. Sus valores van de −1 a 1: un valor positivo implica que ambas variables crecen juntas; un valor negativo, que una aumenta mientras la otra disminuye; y valores cercanos a cero reflejan una relación débil o inexistente.
+
+En el caso del paro, la correlación con el PIB per cápita se vuelve más negativa (r = −0.61 en 2004 → −0.76 en 2020), lo que indica que las provincias con mayor renta registran niveles de desempleo cada vez más bajos, ampliando las diferencias territoriales.
+
+Para el empleo, la relación positiva se mantiene fuerte (r = 0.79 → 0.73), aunque algo más dispersa, señal de que el mayor PIB per cápita sigue asociado a más empleo, pero con mayor heterogeneidad tras la crisis de 2008 y los cambios estructurales de la década siguiente.
+
+Por otro lado, la tasa de actividad muestra un desacoplamiento respecto al PIB per cápita: la correlación cae de 0.62 a 0.26, reflejando que el nivel de renta ya no explica las diferencias en participación laboral, cada vez más determinadas por la demografía, la educación o la estructura sectorial.
+
+En conjunto, los resultados muestran que en 2020 el nivel de renta provincial discrimina sobre todo el paro, mantiene una relación positiva con el empleo, y pierde capacidad explicativa sobre la actividad, revelando un mercado laboral más diverso y condicionado por factores sociales y estructurales.
+
+## Análisis de atributos
+
+```{r pca_prep}
+# ===== PCA
+
+to_num <- function(x) suppressWarnings(as.numeric(gsub("\\.", "", gsub(",", ".", x))))
+pick_total <- function(df){
+  if ("Total" %in% names(df)) "Total"
+  else if ("total" %in% names(df)) "total"
+  else {
+    cand <- grep("^Total($|[^A-Za-z])", names(df), value = TRUE)
+    if (length(cand)) cand[1] else stop("No encuentro columna 'Total' en el objeto.")
+  }
+}
+
+# Garantía: si no existen las tablas tasa_*_total, las reconstruimos desde 'tasas_provincias.csv'
+if(!exists("tasa_paro_total") || !exists("tasa_empleo_total") || !exists("tasa_actividad_total")){
+  tasas_r_guard <- readr::read_delim("tasas_provincias.csv", delim=";", locale=locale(decimal_mark=","),
+                      col_types=cols(.default=col_character()), trim_ws=TRUE, show_col_types=FALSE)
+  if(ncol(tasas_r_guard) >= 6){
+    names(tasas_r_guard)[1:6] <- c("Sexo","Ambito","Provincias","Tasas","Periodo","Total")
+  }
+  tasas_r_guard <- dplyr::filter(tasas_r_guard, Periodo >= "2004T1" & Periodo <= "2020T4")
+  tasa_actividad <- subset(tasas_r_guard, Tasas == "Tasa de actividad")
+  tasa_empleo    <- subset(tasas_r_guard, Tasas == "Tasa de empleo de la población")
+  tasa_paro      <- subset(tasas_r_guard, Tasas == "Tasa de paro de la población")
+  drop_cols <- function(df) dplyr::select(df, -dplyr::any_of(c("Sexo","Total.Nacional","Tasas")))
+  tasa_actividad_total <<- drop_cols(dplyr::filter(tasa_actividad, Sexo == "Ambos sexos"))
+  tasa_empleo_total    <<- drop_cols(dplyr::filter(tasa_empleo,    Sexo == "Ambos sexos"))
+  tasa_paro_total      <<- drop_cols(dplyr::filter(tasa_paro,      Sexo == "Ambos sexos"))
+  tasa_paro_total$Total      <<- to_num(tasa_paro_total$Total)
+  tasa_empleo_total$Total    <<- to_num(tasa_empleo_total$Total)
+  tasa_actividad_total$Total <<- to_num(tasa_actividad_total$Total)
+}
+
+ocupados_sector_provincias <- read.csv("ocupados_sector_provincias.csv", sep = ";")
+ocupados_sector_provincias <- ocupados_sector_provincias %>%
+  dplyr::filter(!Provincias %in% c("52 Melilla","51 Ceuta","Total Nacional"),
+                `Sector.económico` != "Total",
+                stringr::str_ends(Periodo, "T4")) %>%
+  dplyr::mutate(
+    Provincias = stringr::str_sub(Provincias, 4),
+    Periodo    = stringr::str_sub(Periodo, 1, nchar(Periodo) - 2),
+    Total      = to_num(Total)
+  ) %>%
+  dplyr::filter(!is.na(Total)) %>%
+  tidyr::pivot_wider(names_from = `Sector.económico`, values_from = Total, values_fill = list(Total = 0))
+
+pib_hab_provincias_aux <- pib_por_habitante %>%
+  dplyr::filter(!is.na(Provincias) & Provincias != "") %>%
+  dplyr::select(-`Comunidades.y.Ciudades.Autónomas`) %>%
+  dplyr::filter(!Provincias %in% c("Melilla","Ceuta"))
+
+tasa_paro_provincias_aux <- tasa_paro_total %>%
+  dplyr::filter(!is.na(Provincias) & Provincias != "") %>%
+  dplyr::mutate(Provincias = stringr::str_sub(Provincias, 4)) %>%
+  dplyr::filter(!Provincias %in% c("Melilla","Ceuta"), stringr::str_ends(Periodo, "T4")) %>%
+  dplyr::mutate(Periodo = stringr::str_sub(Periodo, 1, nchar(Periodo) - 2))
+
+tasa_actividad_provincias_aux <- tasa_actividad_total %>%
+  dplyr::filter(!is.na(Provincias) & Provincias != "") %>%
+  dplyr::mutate(Provincias = stringr::str_sub(Provincias, 4)) %>%
+  dplyr::filter(!Provincias %in% c("Melilla","Ceuta"), stringr::str_ends(Periodo, "T4")) %>%
+  dplyr::mutate(Periodo = stringr::str_sub(Periodo, 1, nchar(Periodo) - 2))
+
+tasa_empleo_provincias_aux <- tasa_empleo_total %>%
+  dplyr::filter(!is.na(Provincias) & Provincias != "") %>%
+  dplyr::mutate(Provincias = stringr::str_sub(Provincias, 4)) %>%
+  dplyr::filter(!Provincias %in% c("Melilla","Ceuta"), stringr::str_ends(Periodo, "T4")) %>%
+  dplyr::mutate(Periodo = stringr::str_sub(Periodo, 1, nchar(Periodo) - 2))
+
+# Renombra 'Total' ANTES de unir, tolerando que no exista o esté en minúsculas
+tc <- pick_total(tasa_paro_provincias_aux)
+tasa_paro_provincias_aux      <- tasa_paro_provincias_aux      %>% dplyr::mutate(Periodo=as.character(Periodo)) %>% dplyr::transmute(Provincias, Periodo, Total_paro      = to_num(.data[[tc]]))
+tc <- pick_total(tasa_actividad_provincias_aux)
+tasa_actividad_provincias_aux <- tasa_actividad_provincias_aux %>% dplyr::mutate(Periodo=as.character(Periodo)) %>% dplyr::transmute(Provincias, Periodo, Total_actividad = to_num(.data[[tc]]))
+tc <- pick_total(tasa_empleo_provincias_aux)
+tasa_empleo_provincias_aux    <- tasa_empleo_provincias_aux    %>% dplyr::mutate(Periodo=as.character(Periodo)) %>% dplyr::transmute(Provincias, Periodo, Total_empleo    = to_num(.data[[tc]]))
+tc <- pick_total(pib_hab_provincias_aux)
+pib_hab_provincias_aux        <- pib_hab_provincias_aux        %>% dplyr::mutate(Periodo=as.character(Periodo)) %>% dplyr::transmute(Provincias, Periodo, Total_pib = to_num(.data[[tc]]))
+
+ocupados_sector_prov_sel_aux <- ocupados_sector_provincias %>%
+  dplyr::select(Provincias, Periodo, Agricultura, Industria, `Construcción`, Servicios)
+
+df_atributos <- tasa_paro_provincias_aux %>%
+  dplyr::left_join(tasa_actividad_provincias_aux, by = c("Provincias","Periodo")) %>%
+  dplyr::left_join(tasa_empleo_provincias_aux,    by = c("Provincias","Periodo")) %>%
+  dplyr::left_join(pib_hab_provincias_aux,        by = c("Provincias","Periodo")) %>%
+  dplyr::left_join(ocupados_sector_prov_sel_aux,  by = c("Provincias","Periodo")) %>%
+  dplyr::transmute(
+    Provincias, Periodo,
+    Tasa_Paro            = as.numeric(Total_paro),
+    Tasa_Actividad       = as.numeric(Total_actividad),
+    Tasa_Empleo          = as.numeric(Total_empleo),
+    PIB_Per_Capita       = as.numeric(Total_pib),
+    Ocupados_Agricultura = as.numeric(Agricultura),
+    Ocupados_Industria   = as.numeric(Industria),
+    Ocupados_Constr= as.numeric(`Construcción`),
+    Ocupados_Serv   = as.numeric(Servicios)
+  ) %>%
+  tidyr::drop_na()
+
+# Agregado por provincia
+df_atributos_agrupado <- df_atributos %>%
+  dplyr::group_by(Provincias) %>%
+  dplyr::summarise(dplyr::across(where(is.numeric), ~ mean(.x, na.rm = TRUE)), .groups = "drop")
+
+# Matriz numérica y PCA robusto
+num_mat <- df_atributos_agrupado %>% dplyr::select(-Provincias)
+if (ncol(num_mat) == 0) stop("No hay columnas numéricas para el PCA.")
+sds <- sapply(num_mat, sd, na.rm = TRUE); sds[is.na(sds)] <- 0
+
+if (sum(sds > 0) >= 2) {
+  X <- as.data.frame(num_mat[, sds > 0, drop = FALSE])
+  rownames(X) <- df_atributos_agrupado$Provincias
+  pca1 <- prcomp(X, scale. = TRUE)
+} else if (sum(sds > 0) == 1) {
+  # una variable informativa + una constante; sin escalado
+  keep <- c(which(sds > 0)[1], which.max(sds == 0))
+  X <- as.data.frame(num_mat[, keep, drop = FALSE])
+  rownames(X) <- df_atributos_agrupado$Provincias
+  pca1 <- prcomp(X, scale. = FALSE)
+} else {
+  stop("Todas las columnas son constantes tras el agregado; no se puede hacer PCA.")
+}
+
+```
+
+
+
+
+En esta parte se realiza un análisis de atributos provinciales con el objetivo de identificar los factores que mejor describen las diferencias económicas y laborales entre territorios. Para ello, se integran varios indicadores clave —como las tasas de paro, empleo y actividad, el PIB per cápita y la distribución del empleo por sectores (agricultura, industria, construcción y servicios)— en una misma base de datos.
+
+A partir de esta información, se obtiene una caracterización promedio de cada provincia durante el periodo 2004–2020, que permite comparar su estructura económica de forma homogénea. Con estos datos se aplica un análisis de componentes principales (PCA), una técnica estadística que reduce la información a un conjunto de ejes que resumen las principales dimensiones de variación. De este modo, se pueden detectar patrones comunes entre provincias, identificar grupos con estructuras similares y observar cómo se relacionan el desarrollo económico, el empleo y la composición sectorial en el conjunto del país.
+
+### Análisis de la matriz de correlación
+
+A continuación, se presenta la matriz de correlación, que permite identificar las relaciones entre las principales variables económicas y los sectores de empleo. 
+
+<h4 style="text-align:center;">Matriz de correlación</h4>
+
+```{r, out.width="100%"}
+
+df_atributos %>%
+  select(where(is.numeric)) %>%
+  cor(use = "complete.obs") %>%
+  hchart() %>%
+  hc_colorAxis(min = -1, max = 1)
+
+```
+
+La matriz de correlación revela vínculos claros entre las variables económicas y la estructura laboral. La tasa de paro mantiene una relación negativa intensa con la tasa de empleo (−0,76) y con el PIB per cápita (−0,68), lo que confirma que las regiones más desarrolladas presentan menor desempleo y mayor capacidad de generación de empleo. Por su parte, la tasa de actividad muestra una correlación moderada con la tasa de empleo (0,57) y relaciones positivas con los sectores de industria (0,35), construcción (0,40) y servicios (0,39), reflejando que estas ramas absorben buena parte de la población activa.
+
+El PIB per cápita se asocia de forma positiva con la tasa de empleo (0,77) y de manera moderada con los sectores industrial (0,37), constructor (0,27) y de servicios (0,30), lo que indica que el crecimiento económico tiende a apoyarse en actividades productivas más diversificadas y con mayor valor añadido. En cambio, su correlación negativa con la agricultura (−0,37) sugiere que este sector tiene más peso en regiones menos desarrolladas.
+
+Entre los sectores, destaca la alta interrelación entre construcción y servicios (0,93), así como sus vínculos positivos con la industria, evidenciando una estructura económica donde los sectores productivos se complementan. La agricultura, en contraste, mantiene vínculos débiles con el resto, reflejando su baja integración en las economías más avanzadas.
+
+En síntesis, la matriz indica que el mayor desarrollo económico se asocia con un empleo más diversificado, apoyado en la industria, la construcción y los servicios, mientras que el predominio del sector agrícola se vincula con menores niveles de PIB y empleo. La fuerte conexión entre empleo y PIB per cápita refuerza la idea de que la creación de empleo de calidad es clave para el crecimiento sostenido.
+
+### Análisis de componentes principales (PCA)
+
+A continuación, se presenta el análisis de componentes principales (PCA), cuyo objetivo es resumir y simplificar la información contenida en las variables económicas y laborales consideradas en el estudio.
+
+<h4 style="text-align:center;">Gráfico de barras con porcentaje de varianza explicada por las componentes principales</h4>
+
+
+```{r, out.width="100%"}
+
+df_var <- tibble(
+  label = fct_inorder(sprintf("PC %d", seq_along(pca1$sdev))),
+  varPercent = (pca1$sdev^2) / sum(pca1$sdev^2) * 100
+)
+
+p <- ggplot(df_var, aes(x = label, y = varPercent)) +
+  geom_col(fill = "#2780E3") +
+  geom_text(aes(label = paste0(round(varPercent, 1), "%")),
+            size = 3, fontface = "bold", nudge_y = 1) +
+  labs(x = "Componentes Principales", y = "Porcentaje varianza explicada") +
+  scale_y_continuous(labels = label_percent(accuracy = 0.1, scale = 1)) +
+  theme_minimal()
+
+if (knitr::is_html_output()) {
+  ggplotly(p, tooltip = NULL) %>%
+    style(hoverinfo = "skip")
+} else {
+  p
+}
+
+
+```
+
+El gráfico muestra una fuerte concentración de la varianza explicada en las primeras dimensiones. La PC1 aporta el 47,1%, la PC2 el 28,5%, la PC3 el 13% y la PC4 el 6,7%, alcanzando entre las cuatro un 95,3% de la varianza total. Las componentes restantes aportan valores muy reducidos (PC5–PC6 alrededor del 2% cada una, y PC7–PC8 prácticamente nulas), lo que sugiere una alta colinealidad entre las variables originales.
+
+Siguiendo los criterios de selección, si se busca superar el 90% de varianza acumulada, bastan las cuatro primeras componentes. En cambio, si se eliminan las componentes con varianza inferior al 2%, se conservarían las seis primeras. En términos prácticos, para visualización o segmentación exploratoria, las dos primeras componentes son suficientes, mientras que para análisis más exhaustivos o modelos predictivos, conviene utilizar hasta la cuarta componente. Las restantes no aportan información relevante y pueden descartarse.
+
+### Análisis del gráfico de dispersión con las primeras dos componentes
+
+Tras identificar cuánta información aporta cada componente, se analizan ahora las dos primeras componentes principales, que concentran la mayor parte de la varianza total. El siguiente gráfico de dispersión muestra la posición de cada provincia en función de estas dos dimensiones, permitiendo visualizar patrones y agrupamientos según su estructura económica y laboral.
+
+<h4 style="text-align:center;">Gráfico de dispersión con las dos primeras componentes</h4>
+
+```{r, out.width="100%"}
+hchart(pca1)
+```
+
+En el gráfico de dispersión se observa la posición de las provincias según las dos primeras componentes principales. La primera componente (PC1), en el eje horizontal, representa un gradiente de desarrollo económico y terciarización, mientras que la segunda (PC2), en el eje vertical, diferencia entre provincias con alto empleo (valores bajos) y aquellas con mayor paro y peso agrícola (valores altos).
+
+Los vectores muestran cómo se relacionan las variables entre sí. El PIB per cápita y la tasa de empleo apuntan hacia la derecha y ligeramente hacia abajo, asociándose con las provincias más desarrolladas y con menor desempleo. El vector de servicios se orienta también a la derecha, pero hacia arriba, reflejando su vínculo con economías metropolitanas y turísticas, que presentan un ligero aumento del paro relativo. En sentido opuesto, paro y agricultura se proyectan hacia la izquierda y arriba, evidenciando su relación negativa con el desarrollo. Las variables de industria y construcción acompañan a las de desarrollo, aunque con menor peso, mientras que la actividad tiene una contribución positiva moderada.
+
+A partir de esta configuración, se distinguen varios grupos de provincias:
+
+- Derecha superior (alta terciarización y algo más de paro): Madrid, Barcelona, Valencia, Baleares, Murcia y Alicante, con fuerte peso de los servicios y estructuras económicas metropolitanas o turísticas.
+
+- Derecha inferior (base industrial, alto PIB per cápita y empleo elevado): Gipuzkoa, Álava y Burgos, donde predomina la industria y el desempleo es bajo.
+
+- Centro-derecha intermedio (perfil mixto y valores medios en los indicadores): Coruña, Cantabria y Segovia, que combinan servicios e industria sin extremos marcados.
+
+- Izquierda superior (predominio agrario y paro elevado): Badajoz, Cádiz y Cáceres, con estructuras menos diversificadas y alta dependencia del sector primario.
+
+- Izquierda inferior (perfil agrario o intermedio, menor dinamismo económico): Zamora, León, Albacete y Almería, con menor peso industrial y niveles de empleo más reducidos.
+
+- Cercanas al centro con sesgo turístico: Las Palmas, con alto nivel de servicios pero también algo más de paro relativo.
+
+En resumen, el gráfico muestra un patrón claro: las provincias más desarrolladas y diversificadas se concentran en la parte derecha del plano, mientras que las agrarias y con mayores tasas de paro se sitúan a la izquierda, reflejando la estrecha relación entre desarrollo económico, empleo y estructura sectorial.
+
+## Conclusiones y trabajos futuros
+
+### Resultados y conclusiones obtenidas
+
+Entre 2004 y 2020, el PIB per cápita creció en casi todas las provincias, aunque de forma desigual. Extremadura, Galicia y Castilla y León destacaron por su avance relativo, mientras que Madrid, País Vasco y Cataluña registraron los mayores incrementos absolutos. En cambio, Baleares y Canarias mostraron un retroceso. El mapa confirma así la persistencia de la brecha territorial y el impacto negativo del año 2020.
+
+En cuanto al empleo, la estructura productiva española se terciarizó de forma clara: los servicios incorporaron más de 800.000 ocupados entre 2011 y 2020, mientras que la industria apenas creció y la construcción perdió peso. Todos los sectores tocaron fondo en 2013 y experimentaron un nuevo retroceso en 2020. La agricultura se mantuvo estable, pero con escasa relevancia en el conjunto del empleo.
+
+Las correlaciones entre variables muestran un patrón coherente: el paro se relaciona de manera negativa con el empleo y con el PIB per cápita, mientras que la actividad mantiene vínculos moderados con el empleo y los sectores no agrarios. El PIB per cápita se asocia positivamente con el desarrollo industrial, la construcción y los servicios, y de forma negativa con la agricultura. En conjunto, las regiones más diversificadas y con menor peso agrario tienden a mostrar mayor renta y empleo.
+
+La relación entre renta y mercado laboral también cambió con el tiempo. En 2020, el PIB per cápita explica sobre todo el nivel de paro, mantiene una relación positiva pero más débil con el empleo, y pierde capacidad para explicar la actividad, que depende cada vez más de factores demográficos, educativos y sectoriales.
+
+El análisis de componentes principales (PCA) ordena las provincias en torno a dos ejes: el primero refleja el nivel de desarrollo y terciarización, y el segundo distingue entre territorios con alto empleo y los de mayor paro y peso agrario. En el plano, las provincias industriales del norte (como Gipuzkoa o Burgos) se sitúan con altos niveles de PIB y bajo desempleo, mientras que las áreas metropolitanas y turísticas (Madrid, Barcelona, Baleares) destacan por su terciarización y un paro algo mayor. Las provincias agrarias del interior y sur se concentran en la zona opuesta, con menor dinamismo.
+
+Los casos concretos confirman estas tendencias: Baleares y Canarias aumentan su empleo en servicios sin mejorar el PIB per cápita, lo que apunta a productividad baja y temporalidad turística; mientras que Galicia logra mejorar su renta con una ligera recuperación industrial y estabilidad en los servicios.
+
+Las series por grupos de riqueza siguen un mismo ciclo: máximo antes de 2008, mínimo en 2013-2014 y recuperación entre 2015 y 2019. El grupo de mayor empleo muestra más estabilidad, mientras que el de menor riqueza es más volátil. Las proyecciones ARIMA anticipan continuidad en la recuperación para los grupos alto y medio, y mayor debilidad para el grupo bajo.
+
+El análisis regional del paro refuerza esta lectura: Andalucía y Castilla-La Mancha empeoran de forma generalizada frente a 2004, mientras que Castilla y León presenta mayor diversidad provincial. La evidencia apunta a una persistencia del desempleo estructural en el sur y centro peninsular.
+
+### Grado de consecución de los objetivos
+
+- Explorar correlaciones clave: logrado mediante la matriz y el análisis bivariado entre PIB per cápita y tasas laborales, comparando 2004 y 2020.
+
+- Diseñar un cuadro de mando interactivo: cumplido, con mapas, evolución sectorial, mapa de calor, PCA y módulo de regresión dinámica.
+
+- Interpretar desigualdades territoriales: alcanzado a través de los casos provinciales, el PCA y la comparación entre PIB y empleo, aportando información útil para políticas públicas.
+
+
+### Posibles extensiones
+
+Actualizar los datos hasta 2025 para medir los efectos pospandemia y validar las proyecciones. Incorporar indicadores de productividad y calidad del empleo (salarios, horas trabajadas, estacionalidad), aplicar modelos espaciales para capturar interdependencias entre provincias, y añadir variables de capital humano, demografía y sector público. 
+
+
